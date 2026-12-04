@@ -696,6 +696,9 @@
     <div class="note" id="nnlsNote"></div>
   </div>
 
+  <details class="hmExploreTools">
+  <summary><span data-i18n="exploreToolsTitle">🧰 Додаткові інструменти аналізу</span><span class="hmExploreHint" data-i18n="exploreToolsHint">Порівняння популяцій і симулятор</span></summary>
+  <div class="hmExploreToolsBody">
   <div id="compareBlock" class="hmInlineStyle53">
     <h3 data-i18n="compareTitle" class="hmInlineStyle54">🔬 Custom Population Comparison</h3>
     <p data-i18n="compareDesc" class="hmInlineStyle55">
@@ -756,6 +759,8 @@
     <div id="whatIfResultBody"></div>
     <div class="note" id="whatIfResultNote"></div>
   </div>
+  </div>
+  </details>
 
   <div class="warn" data-i18n-html="warnSignal">
     ⚠️ This is a <b>Signal Map / model contribution</b>, not “you are X% Ukrainian by blood”.
@@ -764,7 +769,12 @@
     95% CI is a block bootstrap over LD loci.
   </div>
 
-  <details class="qualityCard hmInlineStyle58" id="benchmarkCardLegacyWrap">
+  <div class="hmLabShortcut">
+    <div><b data-i18n="labModelShortcutTitle">Додаткові перевірки моделі</b><p data-i18n="labModelShortcutText">Бенчмарки, стійкість і аудит референсів доступні в лабораторії.</p></div>
+    <button type="button" class="hmOvLink" onclick="helixNavigate('lab')" data-i18n="openLab">Відкрити лабораторію →</button>
+  </div>
+
+  <details class="qualityCard hmInlineStyle58" id="benchmarkCardLegacyWrap" data-lab-diagnostic hidden>
   <summary data-i18n="legacyDiagSummary" class="hmInlineStyle59">🔧 Advanced / legacy diagnostics (duplicates the main Benchmark below — expand only for debugging)</summary>
   <div class="hmInlineStyle60">
   <div class="qualityCard hmInlineStyle61" id="benchmarkCard">
@@ -803,7 +813,7 @@
   </div>
   </div>
   </details>
-  <div class="qualityCard" id="v9GridCard">
+  <div class="qualityCard" id="v9GridCard" data-lab-diagnostic hidden>
     <h3 class="hmInlineStyle54">🔬 v9 — Hyperparameter grid search (real 1000G)</h3>
     <p class="hmInlineStyle63">
       Sweeps ALPHA regularization (global multiplier over every EM level) and NNLS λ, scores top-1 population
@@ -816,7 +826,7 @@
     <div id="v9GridStatus" class="auditStatus"></div>
     <div id="v9GridTable"></div>
   </div>
-  <div class="qualityCard" id="v9cGridCard">
+  <div class="qualityCard" id="v9cGridCard" data-lab-diagnostic hidden>
     <h3 class="hmInlineStyle54">🔬 v9c — CONT_PRIOR / exotic-shrink grid search (real 1000G)</h3>
     <p class="hmInlineStyle63">
       Same real 1000G individuals and top-1 accuracy metric as v9 above, but sweeps two different knobs:
@@ -831,7 +841,7 @@
     <div id="v9cGridStatus" class="auditStatus"></div>
     <div id="v9cGridTable"></div>
   </div>
-  <div class="qualityCard" id="robustnessCard">
+  <div class="qualityCard" id="robustnessCard" data-lab-diagnostic hidden>
     <h3 class="hmInlineStyle54">🧪 v7 — Validation &amp; Robustness</h3>
     <p data-i18n="v7RobustDesc" class="hmInlineStyle64">
       Окремо від ancestry signal: цей блок перевіряє якість evidence, стабільність моделі та залежність
@@ -886,7 +896,7 @@
       <div id="v7LooResult" class="auditStatus"></div>
     </div>
   </div>
-  <div class="qualityCard" id="qualityCard">
+  <div class="qualityCard" id="qualityCard" data-lab-diagnostic hidden>
     <h3 data-i18n="qualityTitle" class="hmInlineStyle54">🏷️ Reference quality — джерело кожної популяції</h3>
     <p data-i18n-html="qualityDesc" class="hmInlineStyle67">
       Quality is shown separately from model contribution. <b>REAL 1000G</b> means a direct reference anchor,
@@ -1072,6 +1082,11 @@
 </div>
 
 
+</details>
+
+<details class="labBlock hmLabDiagnostics" id="labModelDiagnostics">
+<summary><span data-i18n="labModelDiagnosticsTitle">🔬 Перевірка моделі й референсів</span><span class="labHint" data-i18n="labModelDiagnosticsHint">Розширені перевірки — за потреби</span></summary>
+<div class="hmLabDiagnosticsBody" id="labModelDiagnosticsBody"></div>
 </details>
 
 <div class="labSectionLabel">📈 PCA Stability</div>
@@ -1478,24 +1493,33 @@
 
 <!-- ===== Reference Panel ===== -->
 <div class="uxPanel hmInlineStyle2" id="uxPanel-refpanel">
-  <div class="card">
-    <h2 class="hmInlineStyle45">Reference Panel</h2>
-    <p class="note hmInlineStyle99">Helix hierarchical panel · GRCh37 · loaded locally with this page.</p>
-    <div class="hmStatRow hmInlineStyle101">
-      <div class="hmStatCard"><b id="hmRefSnps">—</b><span>SNPs in panel</span></div>
-      <div class="hmStatCard"><b id="hmRefPops">—</b><span>Populations</span></div>
-      <div class="hmStatCard"><b id="hmRefRegions">—</b><span>Regions</span></div>
-      <div class="hmStatCard"><b>GRCh37</b><span>Build</span></div>
-      <div class="hmStatCard"><b id="hmRefReal"></b><span>REAL (measured)</span></div>
-      <div class="hmStatCard"><b id="hmRefLit"></b><span>Literature</span></div>
-      <div class="hmStatCard"><b id="hmRefBlend"></b><span>Blend / proxy</span></div>
+  <div class="card hmRefPanelCard">
+    <header class="hmRefHero">
+      <div><span class="hmRefEyebrow" data-i18n="refPanelEyebrow">REFERENCE LIBRARY</span>
+        <h2 data-i18n="refPanelTitle">Reference Panel</h2>
+        <p data-i18n="refPanelIntro">A local library of genetic reference groups used by HelixMap.</p>
+      </div>
+      <span class="hmRefBuildBadge"><i aria-hidden="true"></i> GRCh37</span>
+    </header>
+    <div class="hmRefPrimaryStats">
+      <div class="hmRefMetric"><b id="hmRefSnps">—</b><span data-i18n="refStatSnps">SNPs in panel</span></div>
+      <div class="hmRefMetric"><b id="hmRefPops">—</b><span data-i18n="refStatPops">Populations</span></div>
+      <div class="hmRefMetric"><b id="hmRefRegions">—</b><span data-i18n="refStatRegions">Regions</span></div>
     </div>
-    <div class="hmSearchWrap hmInlineStyle102">
-      <input type="text" id="hmRefPopSearch" class="hmSelect hmInlineStyle103" placeholder="Search population or region…" autocomplete="off">
+    <div class="hmRefSources" aria-label="Reference data types" data-i18n-aria-label="refDataTypesAria">
+      <div class="hmRefSource hmRefSourceReal"><span data-i18n="refSourceReal">REAL · measured</span><b id="hmRefReal">—</b></div>
+      <div class="hmRefSource hmRefSourceLit"><span data-i18n="refSourceLit">Literature</span><b id="hmRefLit">—</b></div>
+      <div class="hmRefSource hmRefSourceBlend"><span data-i18n="refSourceBlend">Blend / proxy</span><b id="hmRefBlend">—</b></div>
     </div>
-    <div id="hmRefPopEmpty" class="note hmInlineStyle104">No populations match your search.</div>
-    <div id="hmRefPopList" class="hmInlineStyle105"></div>
-    <p class="note hmInlineStyle65" id="hmRefNote">Panel data comes from <code>helix-ref-panel.js</code> next to this HTML file. Nothing is uploaded to a server.</p>
+    <section class="hmRefBrowse">
+      <div class="hmRefBrowseHead"><div><h3 data-i18n="refBrowseTitle">Browse populations</h3><p data-i18n="refBrowseHint">Grouped by continent. Search by name, code, or region.</p></div>
+        <span id="hmRefListCount" class="hmRefListCount"></span>
+      </div>
+      <label class="hmRefSearch"><span aria-hidden="true">⌕</span><input type="text" id="hmRefPopSearch" placeholder="Search population or region…" data-i18n-placeholder="refSearchPlaceholder" data-i18n-aria-label="refSearchAria" autocomplete="off" aria-label="Search populations"></label>
+      <div id="hmRefPopEmpty" class="hmRefEmpty" data-i18n="refEmpty">No populations match your search.</div>
+      <div id="hmRefPopList" class="hmRefPopList"></div>
+    </section>
+    <p class="hmRefPrivacy" id="hmRefNote" data-i18n-html="refPanelPrivacy">Panel data loads from <code>helix-ref-panel.js</code> beside the app. Nothing is uploaded to a server.</p>
   </div>
 </div>
 

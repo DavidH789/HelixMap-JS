@@ -21,7 +21,7 @@ A Windows desktop wrapper built with Electron is available in [`desktop/`](deskt
 
 - **Installer:** check the [GitHub Releases page](https://github.com/DavidH789/HelixMap-JS/releases). A downloadable installer must be attached to a release before this link provides a direct download.
 - **Source and build instructions:** [`desktop/README.md`](desktop/README.md).
-- **Current desktop package version:** 2.0.0.
+- **Current desktop package version:** 2.2.0.
 
 The desktop edition packages the app for Windows. It does not turn the tool into a clinical or forensic product.
 

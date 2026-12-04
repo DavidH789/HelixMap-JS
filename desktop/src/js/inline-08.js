@@ -1,0 +1,400 @@
+
+(function () {
+  function showUx(name) {
+    document.querySelectorAll(".uxTab").forEach(function (b) {
+      b.classList.toggle("active", b.getAttribute("data-ux") === name);
+    });
+    /* left nav active state is owned by the click handler in wire() below,
+       so a single item (not every item sharing this ux panel) stays highlighted */
+    document.querySelectorAll(".uxPanel").forEach(function (p) {
+      var id = p.id || "";
+      var on = (name === "results" && (id === "uxPanel-results" || id === "uxPanel-results-b"))
+            || (name === "pca" && id === "uxPanel-pca")
+            || (name === "lab" && id === "uxPanel-lab")
+            || (name === "matching" && id === "uxPanel-matching")
+            || (name === "snp" && id === "uxPanel-snp")
+            || (name === "refpanel" && id === "uxPanel-refpanel")
+            || (name === "compare" && id === "uxPanel-compare")
+            || (name === "reports" && id === "uxPanel-reports")
+            || (name === "settings" && id === "uxPanel-settings")
+            || (name === "worldmap" && id === "uxPanel-worldmap");
+      p.classList.toggle("active", on);
+      p.style.display = on ? "block" : "none";
+    });
+    if (name === "lab" && !window.__labBooted) {
+      window.__labBooted = true;
+      try { if (typeof QualityV6 === "function") QualityV6(); } catch (e) {}
+      try { if (typeof v7Init === "function") v7Init(); } catch (e) {}
+      try { if (typeof v8Init === "function") v8Init(); } catch (e) {}
+      try { if (typeof v9Init === "function") v9Init(); } catch (e) {}
+      try { if (typeof v9cInit === "function") v9cInit(); } catch (e) {}
+    }
+    try {
+      if (name === "matching" && typeof window.__helixFillMatching === "function") window.__helixFillMatching();
+      if (name === "snp" && typeof window.__helixFillSnp === "function") window.__helixFillSnp();
+      if (name === "refpanel" && typeof window.__helixFillRefPanel === "function") window.__helixFillRefPanel();
+      if (name === "worldmap" && typeof window.__helixRenderFullWorldMap === "function") window.__helixRenderFullWorldMap(window.__lastEnriched || []);
+    } catch (e) {}
+  }
+  window.__helixShowUx = showUx;
+  var navigationFromHistory = false;
+  var hashToNav = { home: "home", results: "results", ethnicity: "ethnicity", matching: "matching", map: "map", worldmap: "map", pca: "pca", snp: "snp", refpanel: "refpanel", compare: "compare", reports: "reports", lab: "lab", settings: "settings" };
+  window.helixNavigate = function (destination) {
+    var navName = hashToNav[String(destination || "").replace(/^#/, "").toLowerCase()];
+    var button = navName && document.querySelector('.hmNavItem[data-nav="' + navName + '"]');
+    if (button) button.click();
+  };
+
+  function wire() {
+    var tabs = document.getElementById("uxTabs");
+    if (!tabs || tabs.__wired) return;
+    tabs.__wired = true;
+    tabs.querySelectorAll("[data-ux]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        showUx(btn.getAttribute("data-ux"));
+      });
+    });
+    function showHome(on) {
+      var home = document.getElementById("hmHome");
+      if (home) home.classList.toggle("hmHomeHidden", !on);
+      var wel = document.getElementById("hmWelcome");
+      var grid = document.querySelector(".desktopGrid");
+      var stats = document.getElementById("hmStatRow");
+      document.documentElement.classList.toggle("helix-home-active", !!on);
+      var topMeta = document.getElementById("hmTopMeta");
+      var homeLabel = document.getElementById("hmHomeTopLabel");
+      var rightRail = document.getElementById("hmRight");
+      if (topMeta) topMeta.style.display = on ? "none" : "flex";
+      if (homeLabel) homeLabel.style.display = on ? "flex" : "none";
+      if (rightRail) rightRail.style.display = on ? "none" : "";
+      if (on) {
+        if (wel) wel.style.display = "none";
+        if (stats) stats.style.display = "none";
+        if (grid) grid.style.display = "none";
+      } else {
+        if (grid) grid.style.display = "";
+        // stats/welcome shown only after analysis via __scrollToResults
+      }
+    }
+
+    window.__helixShowHome = showHome;
+
+    /* left nav → showUx + optional scroll target + Home */
+    document.querySelectorAll(".hmNavItem").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        if (!navigationFromHistory) {
+          var route = btn.getAttribute("data-nav") || "home";
+          var nextHash = "#" + route;
+          if (location.hash !== nextHash) history.pushState({ helixRoute: route }, "", nextHash);
+        }
+        document.querySelectorAll(".hmNavItem").forEach(function (b) {
+          b.classList.toggle("active", b === btn);
+          if (b === btn) b.setAttribute("aria-current", "page");
+          else b.removeAttribute("aria-current");
+        });
+        if (btn.getAttribute("data-home") === "1") {
+          showHome(true);
+          showUx("results");
+          try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) { window.scrollTo(0, 0); }
+          return;
+        }
+        showHome(false);
+        var ux = btn.getAttribute("data-ux");
+        if (ux) showUx(ux);
+        try {
+          if (window.__lastMatchedCount && (ux === "results" || btn.getAttribute("data-nav") === "ethnicity" || btn.getAttribute("data-nav") === "map")) {
+            var st = document.getElementById("hmStatRow");
+            var wel = document.getElementById("hmWelcome");
+            if (st) st.style.display = "grid";
+            if (wel) wel.style.display = "flex";
+          } else if (ux && ux !== "results") {
+            var st2 = document.getElementById("hmStatRow");
+            var wel2 = document.getElementById("hmWelcome");
+            if (st2) st2.style.display = "none";
+            if (wel2) wel2.style.display = "none";
+          }
+        } catch (e) {}
+
+        var scrollId = btn.getAttribute("data-scroll");
+        if (scrollId) {
+          setTimeout(function () {
+            var el = document.getElementById(scrollId);
+            if (el) {
+              if (scrollId === "contMap") {
+                try {
+                  var mapBtn = document.querySelector('[data-contview="map"]');
+                  if (mapBtn) mapBtn.click();
+                } catch (e) {}
+              }
+              try { el.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e2) { el.scrollIntoView(); }
+            }
+          }, 80);
+        }
+      });
+    });
+    function restoreRoute() {
+      navigationFromHistory = true;
+      window.helixNavigate(location.hash.slice(1) || "home");
+      navigationFromHistory = false;
+    }
+    window.addEventListener("popstate", restoreRoute);
+    window.addEventListener("hashchange", restoreRoute);
+    restoreRoute();
+  }
+
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", wire);
+  else wire();
+
+  // After analysis, jump to % 
+  window.__scrollToResults = function () {
+    showUx("results");
+    var el = document.getElementById("resultsCard") || document.getElementById("popCard");
+    if (el) {
+      el.style.display = "block";
+      try { el.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) { el.scrollIntoView(); }
+    }
+    /* reveal overview stats; leave Home landing */
+    try {
+      if (typeof window.__helixShowHome === "function") window.__helixShowHome(false);
+      var home = document.getElementById("hmHome");
+      if (home) home.classList.add("hmHomeHidden");
+      var row = document.getElementById("hmStatRow");
+      if (row) row.style.display = "grid";
+      var wel = document.getElementById("hmWelcome");
+      if (wel) {
+        wel.style.display = "flex";
+        var h = wel.querySelector("h2");
+        if (h) h.textContent = (window.HelixI18n && HelixI18n.t && HelixI18n.t("welcomeBack")) || "Welcome back";
+        var p = wel.querySelector("p");
+        if (p) p.textContent = hx("Ось результати аналізу твого генетичного походження.", "Here's your genetic ancestry analysis.");
+      }
+      var grid = document.getElementById("hmOvGrid");
+      if (grid) grid.style.display = "grid";
+      // highlight Overview nav
+      document.querySelectorAll(".hmNavItem").forEach(function (b) {
+        b.classList.toggle("active", b.getAttribute("data-nav") === "results");
+      });
+    } catch (e) {}
+  };
+
+
+
+  /* right panel buttons → existing action handlers */
+  function wireRight() {
+    function clickIf(id, targetId) {
+      var a = document.getElementById(id);
+      var b = document.getElementById(targetId);
+      if (a && b) a.addEventListener("click", function () { b.click(); });
+    }
+    clickIf("hmBtnDownloadReport", "btnDownloadReport");
+    clickIf("hmBtnCopySummary", "btnCopySummary");
+    clickIf("hmBtnPcaPng", "btnPcaPng");
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", wireRight);
+  else wireRight();
+
+  /* fill secondary panels from last analysis */
+  window.__helixFillMatching = function () {
+    try {
+      var empty = document.getElementById("hmMatchingEmpty");
+      var list = document.getElementById("hmMatchingList");
+      if (!list) return;
+      var src = window.__lastEnriched || window.__lastPctArr;
+      if (src && src.length) {
+        var rows = src.slice().sort(function (a, b) { return (b.pct || 0) - (a.pct || 0); }).slice(0, 14);
+        var maxPct = Math.max.apply(null, rows.map(function (x) { return Number(x.pct) || 0; })) || 1;
+        var html = '<table class="hmMatchTable"><thead><tr><th>#</th><th>Population</th><th>Region</th><th>Similarity</th></tr></thead><tbody>';
+        rows.forEach(function (x, i) {
+          var name = x.pop, region = x.region || "—";
+          try {
+            if (typeof POP_META !== "undefined") {
+              var m = POP_META.find(function (p) { return p.code === x.pop; });
+              if (m) {
+                if (m.name) name = m.name;
+                if (!x.region && (m.region || m.reg)) region = m.region || m.reg;
+              }
+            }
+            // Translate the dynamic result rows as well as the static page chrome.
+            if (window.HelixI18n && typeof window.HelixI18n.popName === "function") {
+              name = window.HelixI18n.popName(x.pop, name);
+            }
+            if (typeof REGION_META !== "undefined" && region && region !== "—") {
+              var regionCode = region;
+              var rm = REGION_META.find(function (r) { return r.code === regionCode; });
+              if (window.HelixI18n && typeof window.HelixI18n.regionName === "function") {
+                region = window.HelixI18n.regionName(regionCode, rm && rm.name ? rm.name : regionCode);
+              } else if (rm && rm.name) {
+                region = rm.name;
+              }
+            }
+          } catch (e) {}
+          var pct = Number(x.pct) || 0;
+          var barW = Math.min(100, (pct / maxPct) * 100).toFixed(1);
+          var rankCls = i === 0 ? "hmMatchRankBadge top" : "hmMatchRankBadge";
+          html += '<tr><td><span class="' + rankCls + '">' + (i + 1) + '</span></td>' +
+            '<td style="font-weight:600;">' + name + '</td>' +
+            '<td class="hmOvMuted">' + region + '</td>' +
+            '<td><div class="hmMatchSimCell"><div class="hmMatchSimBar"><div style="width:' + barW + '%"></div></div><b>' + pct.toFixed(1) + '%</b></div></td></tr>';
+        });
+        html += '</tbody></table>';
+        list.innerHTML = html;
+        list.style.display = "block";
+        if (empty) empty.style.display = "none";
+      } else {
+        list.style.display = "none";
+        if (empty) empty.style.display = "block";
+      }
+    } catch (e) {}
+  };
+  // The language toggle calls this hook to refresh live result tables without rerunning genetics.
+  window.__helixRerenderI18n = function () {
+    try { if (typeof window.__helixFillMatching === "function") window.__helixFillMatching(); } catch (e) {}
+    try { if (window.__lastOverviewDisplayData && typeof window.fillHelixOverview === "function") window.fillHelixOverview(window.__lastOverviewDisplayData); } catch (e2) {}
+    try { if (window.__lastPieRegionDisplayData && typeof window.drawPieRegions === "function") window.drawPieRegions(window.__lastPieRegionDisplayData); } catch (e3) {}
+    try { if (typeof window.fillOverviewEthnicity === "function" && window.__lastEnriched) window.fillOverviewEthnicity(window.__lastEnriched); } catch (e4) {}
+    try { if (typeof window.fillOverviewCompare === "function" && window.__lastEnriched) window.fillOverviewCompare(window.__lastEnriched); } catch (e5) {}
+    try {
+      var compareCard = document.getElementById("hmOvCompareCard");
+      if (compareCard && window.hx) {
+        var h = compareCard.querySelector(".hmOvCardHead h3");
+        var sub = compareCard.querySelector(".hmOvCardHead .hmOvSub");
+        var link = compareCard.querySelector(".hmOvLink");
+        if (h) h.textContent = hx("Порівняння популяцій", "Population Comparison");
+        if (sub) sub.textContent = hx("Найближчі збіги за генетичною подібністю", "Closest matches by similarity");
+        if (link) link.textContent = hx("Відкрити повне зіставлення →", "Open full matching →");
+      }
+    } catch (e6) {}
+  };
+  window.__helixFillSnp = function () {
+    try {
+      var matched = window.__lastMatchedCount || (window.__lastMatchedData ? window.__lastMatchedData.length : null);
+      var panelN = (typeof REF_PANEL !== "undefined" && REF_PANEL) ? REF_PANEL.length : null;
+      var elM = document.getElementById("hmSnpMatched");
+      var elP = document.getElementById("hmSnpPanel");
+      var elC = document.getElementById("hmSnpCov");
+      var elL = document.getElementById("hmSnpLoci");
+      var note = document.getElementById("hmSnpNote");
+      var fill = document.getElementById("hmSnpCovFill");
+      var covPct = (matched != null && panelN) ? (matched / panelN) * 100 : 0;
+      if (elM) elM.textContent = matched != null ? Number(matched).toLocaleString() : "—";
+      if (elP) elP.textContent = panelN != null ? Number(panelN).toLocaleString() : "—";
+      if (elC) elC.textContent = (matched != null && panelN) ? covPct.toFixed(1) + "%" : "—";
+      if (fill) fill.style.width = Math.min(100, covPct).toFixed(1) + "%";
+      var loci = null;
+      try {
+        if (window.__lastMatchedData) {
+          var s = new Set();
+          window.__lastMatchedData.forEach(function (m) { if (m && m.locus != null) s.add(m.locus); });
+          loci = s.size;
+        }
+      } catch (e2) {}
+      if (elL) elL.textContent = loci != null ? String(loci) : "—";
+      if (note) note.textContent = matched != null
+        ? ("Your kit matched " + Number(matched).toLocaleString() + " of " + (panelN != null ? Number(panelN).toLocaleString() : "?") + " panel SNPs (" + covPct.toFixed(1) + "% coverage).")
+        : "Upload a file to see SNP coverage details.";
+    } catch (e) {}
+  };
+  window.__helixFillRefPanel = function () {
+    try {
+      var elS = document.getElementById("hmRefSnps");
+      var elP = document.getElementById("hmRefPops");
+      var elR = document.getElementById("hmRefRegions");
+      if (elS && typeof REF_PANEL !== "undefined") elS.textContent = REF_PANEL.length.toLocaleString();
+      if (elP && typeof POP_META !== "undefined") elP.textContent = String(POP_META.length);
+      if (elR && typeof REGION_META !== "undefined") elR.textContent = String(REGION_META.length);
+      if (typeof POP_META !== "undefined" && typeof refTierFor === "function") {
+        var tc = {REAL:0, LIT:0, BLEND:0, PROXY:0};
+        POP_META.forEach(function (p) { tc[refTierFor(p.code)]++; });
+        var setT = function (id, v) { var e = document.getElementById(id); if (e) e.textContent = String(v); };
+        setT("hmRefReal", tc.REAL); setT("hmRefLit", tc.LIT); setT("hmRefBlend", tc.BLEND + tc.PROXY);
+      }
+      var list = document.getElementById("hmRefPopList");
+      if (list && typeof POP_META !== "undefined" && POP_META.length) {
+        var byCont = {};
+        POP_META.forEach(function (p) {
+          var c = p.cont || "Other";
+          if (!byCont[c]) byCont[c] = [];
+          byCont[c].push(p);
+        });
+        var html = "";
+        Object.keys(byCont).sort().forEach(function (c) {
+          html += '<div class="tierHead hmRefContHead" data-cont-group="' + c + '" style="margin-top:10px;">' + c + " · " + byCont[c].length + "</div>";
+          html += '<div class="hmRefContRow" data-cont-group="' + c + '" style="display:flex;flex-wrap:wrap;gap:6px;">';
+          byCont[c].forEach(function (p) {
+            var nm = p.name || p.code;
+            var searchKey = (nm + " " + (p.code || "") + " " + (p.region || "") + " " + c).toLowerCase();
+            html += '<span class="hmRefPopPill" data-search="' + searchKey.replace(/"/g, "&quot;") + '" style="display:inline-block;background:var(--panel-2);border:1px solid var(--line-soft);border-radius:999px;padding:3px 10px;font-size:0.72rem;font-weight:600;color:var(--ink-dim);">' + nm + ' <span class="refTierBadge refTier-' + refTierFor(p.code) + '" style="margin-left:4px;">' + refTierFor(p.code) + "</span></span>";
+          });
+          html += "</div>";
+        });
+        list.innerHTML = html;
+        if (typeof window.__helixFilterRefPanel === "function") window.__helixFilterRefPanel();
+      }
+      // Home feature card: live population count (desktop)
+      try {
+        var hc = document.getElementById("hmHomePopCount");
+        if (hc && typeof POP_META !== "undefined" && POP_META.length) {
+          hc.textContent = POP_META.length + "+ Populations";
+        }
+      } catch (eH) {}
+    } catch (e) {}
+  };
+  try { window.__helixFillRefPanel(); } catch (e) {}
+
+  window.__helixFilterRefPanel = function () {
+    try {
+      var input = document.getElementById("hmRefPopSearch");
+      var q = input ? input.value.trim().toLowerCase() : "";
+      var pills = document.querySelectorAll(".hmRefPopPill");
+      var anyVisibleByGroup = {};
+      pills.forEach(function (pill) {
+        var hit = !q || (pill.getAttribute("data-search") || "").indexOf(q) !== -1;
+        pill.style.display = hit ? "" : "none";
+        var row = pill.closest(".hmRefContRow");
+        var g = row ? row.getAttribute("data-cont-group") : null;
+        if (hit && g) anyVisibleByGroup[g] = true;
+      });
+      document.querySelectorAll(".hmRefContHead, .hmRefContRow").forEach(function (el) {
+        var g = el.getAttribute("data-cont-group");
+        el.style.display = (!q || anyVisibleByGroup[g]) ? "" : "none";
+      });
+      var totalVisible = Object.keys(anyVisibleByGroup).length ? 1 : (q ? 0 : 1);
+      var empty = document.getElementById("hmRefPopEmpty");
+      var list = document.getElementById("hmRefPopList");
+      var noMatch = q && Object.keys(anyVisibleByGroup).length === 0;
+      if (empty) empty.style.display = noMatch ? "block" : "none";
+      if (list) list.style.display = noMatch ? "none" : "";
+    } catch (e) {}
+  };
+  (function wireRefPanelSearch() {
+    var input = document.getElementById("hmRefPopSearch");
+    if (!input || input.__wired) return;
+    input.__wired = true;
+    input.addEventListener("input", window.__helixFilterRefPanel);
+  })();
+
+  /* mirror status text into top/right labels */
+  (function mirrorStatus() {
+
+    var st = document.getElementById("status");
+    if (!st) return;
+    function sync() {
+      var t = (st.textContent || "").trim();
+      var short = t.length > 42 ? t.slice(0, 40) + "…" : t;
+      var lab = document.getElementById("hmStatusLabel");
+      var lab2 = document.getElementById("hmRightStatus");
+      var dot = document.getElementById("hmStatusDot");
+      if (lab) lab.textContent = short || "—";
+      if (lab2) lab2.textContent = short || "—";
+      if (dot) {
+        var running = /(…|\.\.\.)\s*$/.test(t);
+        var done = /готов|done|complete|готово/i.test(t);
+        var err = /error|помил|❌/i.test(t);
+        dot.textContent = err ? "🔴" : running ? "🟡" : done ? "🟢" : "⚪";
+      }
+    }
+    sync();
+    new MutationObserver(sync).observe(st, { childList: true, characterData: true, subtree: true });
+  })();
+})();

@@ -1,5 +1,15 @@
 
 (function () {
+  // Keep deep validation panels in Lab while preserving their IDs for existing tools.
+  (function moveResultDiagnosticsToLab() {
+    var target = document.getElementById("labModelDiagnosticsBody");
+    if (!target) return;
+    document.querySelectorAll("[data-lab-diagnostic]").forEach(function (panel) {
+      panel.hidden = false;
+      target.appendChild(panel);
+    });
+  })();
+
   function showUx(name) {
     document.querySelectorAll(".uxTab").forEach(function (b) {
       b.classList.toggle("active", b.getAttribute("data-ux") === name);
@@ -303,6 +313,12 @@
       if (elS && typeof REF_PANEL !== "undefined") elS.textContent = REF_PANEL.length.toLocaleString();
       if (elP && typeof POP_META !== "undefined") elP.textContent = String(POP_META.length);
       if (elR && typeof REGION_META !== "undefined") elR.textContent = String(REGION_META.length);
+      var listCount = document.getElementById("hmRefListCount");
+      if (listCount && typeof POP_META !== "undefined") {
+        listCount.textContent = window.HelixI18n && HelixI18n.t
+          ? HelixI18n.t("refPopulationCount", {n: POP_META.length})
+          : POP_META.length + " populations";
+      }
       if (typeof POP_META !== "undefined" && typeof refTierFor === "function") {
         var tc = {REAL:0, LIT:0, BLEND:0, PROXY:0};
         POP_META.forEach(function (p) { tc[refTierFor(p.code)]++; });
@@ -317,25 +333,57 @@
           if (!byCont[c]) byCont[c] = [];
           byCont[c].push(p);
         });
-        var html = "";
-        Object.keys(byCont).sort().forEach(function (c) {
-          html += '<div class="tierHead hmRefContHead" data-cont-group="' + c + '" style="margin-top:10px;">' + c + " · " + byCont[c].length + "</div>";
-          html += '<div class="hmRefContRow" data-cont-group="' + c + '" style="display:flex;flex-wrap:wrap;gap:6px;">';
+        list.innerHTML = "";
+        Object.keys(byCont).sort().forEach(function (c, groupIndex) {
+          var group = document.createElement("details");
+          group.className = "hmRefContGroup";
+          group.setAttribute("data-cont-group", c);
+          group.setAttribute("data-default-open", groupIndex === 0 ? "true" : "false");
+          group.open = groupIndex === 0;
+
+          var summary = document.createElement("summary");
+          var contLabel = window.HelixI18n && HelixI18n.contName ? HelixI18n.contName(c) : c;
+          summary.innerHTML = '<span class="hmRefContName"></span><span class="hmRefContCount"></span>';
+          summary.querySelector(".hmRefContName").textContent = contLabel;
+          summary.querySelector(".hmRefContCount").textContent = "" + byCont[c].length;
+          group.appendChild(summary);
+
+          var grid = document.createElement("div");
+          grid.className = "hmRefContGrid";
           byCont[c].forEach(function (p) {
-            var nm = p.name || p.code;
-            var searchKey = (nm + " " + (p.code || "") + " " + (p.region || "") + " " + c).toLowerCase();
-            html += '<span class="hmRefPopPill" data-search="' + searchKey.replace(/"/g, "&quot;") + '" style="display:inline-block;background:var(--panel-2);border:1px solid var(--line-soft);border-radius:999px;padding:3px 10px;font-size:0.72rem;font-weight:600;color:var(--ink-dim);">' + nm + ' <span class="refTierBadge refTier-' + refTierFor(p.code) + '" style="margin-left:4px;">' + refTierFor(p.code) + "</span></span>";
+            var nativeName = p.name || p.code;
+            var nm = window.HelixI18n && HelixI18n.popName
+              ? HelixI18n.popName(p.code, nativeName)
+              : nativeName;
+            var regionMeta = typeof REGION_META !== "undefined"
+              ? REGION_META.find(function (entry) { return entry.code === p.region; })
+              : null;
+            var nativeRegion = regionMeta ? regionMeta.name : (p.region || "");
+            var region = window.HelixI18n && HelixI18n.regionName
+              ? HelixI18n.regionName(p.region, nativeRegion)
+              : nativeRegion;
+            var tier = refTierFor(p.code);
+            var card = document.createElement("article");
+            card.className = "hmRefPopCard";
+            var searchKey = [nm, nativeName, p.code, region, nativeRegion, p.region, contLabel, c].join(" ").toLowerCase();
+            card.setAttribute("data-search", searchKey);
+            card.innerHTML = '<div class="hmRefPopIdentity"><b class="hmRefPopName"></b><span class="hmRefPopMeta"><code class="hmRefPopCode"></code><span class="hmRefPopRegion"></span></span></div><span class="refTierBadge refTier-' + tier + '"></span>';
+            card.querySelector(".hmRefPopName").textContent = nm;
+            card.querySelector(".hmRefPopCode").textContent = p.code || "";
+            card.querySelector(".hmRefPopRegion").textContent = region;
+            card.querySelector(".refTierBadge").textContent = tier;
+            grid.appendChild(card);
           });
-          html += "</div>";
+          group.appendChild(grid);
+          list.appendChild(group);
         });
-        list.innerHTML = html;
         if (typeof window.__helixFilterRefPanel === "function") window.__helixFilterRefPanel();
       }
       // Home feature card: live population count (desktop)
       try {
         var hc = document.getElementById("hmHomePopCount");
         if (hc && typeof POP_META !== "undefined" && POP_META.length) {
-          hc.textContent = POP_META.length + "+ Populations";
+          hc.textContent = POP_META.length + "+ " + (window.HelixI18n && HelixI18n.t ? HelixI18n.t("refStatPops") : "Populations");
         }
       } catch (eH) {}
     } catch (e) {}
@@ -346,25 +394,34 @@
     try {
       var input = document.getElementById("hmRefPopSearch");
       var q = input ? input.value.trim().toLowerCase() : "";
-      var pills = document.querySelectorAll(".hmRefPopPill");
+      var cards = document.querySelectorAll(".hmRefPopCard");
       var anyVisibleByGroup = {};
-      pills.forEach(function (pill) {
-        var hit = !q || (pill.getAttribute("data-search") || "").indexOf(q) !== -1;
-        pill.style.display = hit ? "" : "none";
-        var row = pill.closest(".hmRefContRow");
+      var matches = 0;
+      cards.forEach(function (card) {
+        var hit = !q || (card.getAttribute("data-search") || "").indexOf(q) !== -1;
+        card.style.display = hit ? "" : "none";
+        if (hit) matches++;
+        var row = card.closest(".hmRefContGroup");
         var g = row ? row.getAttribute("data-cont-group") : null;
         if (hit && g) anyVisibleByGroup[g] = true;
       });
-      document.querySelectorAll(".hmRefContHead, .hmRefContRow").forEach(function (el) {
-        var g = el.getAttribute("data-cont-group");
-        el.style.display = (!q || anyVisibleByGroup[g]) ? "" : "none";
+      document.querySelectorAll(".hmRefContGroup").forEach(function (group) {
+        var g = group.getAttribute("data-cont-group");
+        var hasMatch = !q || !!anyVisibleByGroup[g];
+        group.style.display = hasMatch ? "" : "none";
+        group.open = q ? hasMatch : group.getAttribute("data-default-open") === "true";
       });
-      var totalVisible = Object.keys(anyVisibleByGroup).length ? 1 : (q ? 0 : 1);
       var empty = document.getElementById("hmRefPopEmpty");
       var list = document.getElementById("hmRefPopList");
       var noMatch = q && Object.keys(anyVisibleByGroup).length === 0;
-      if (empty) empty.style.display = noMatch ? "block" : "none";
+      if (empty) empty.style.display = noMatch ? "flex" : "none";
       if (list) list.style.display = noMatch ? "none" : "";
+      var count = document.getElementById("hmRefListCount");
+      if (count && typeof POP_META !== "undefined") {
+        count.textContent = q && window.HelixI18n && HelixI18n.t
+          ? HelixI18n.t("refPopulationMatches", {n: matches})
+          : (q ? matches + " matches" : (window.HelixI18n && HelixI18n.t ? HelixI18n.t("refPopulationCount", {n: POP_META.length}) : POP_META.length + " populations"));
+      }
     } catch (e) {}
   };
   (function wireRefPanelSearch() {

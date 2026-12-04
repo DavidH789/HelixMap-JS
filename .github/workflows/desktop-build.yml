@@ -40,10 +40,15 @@ jobs:
       - name: Build Windows installer
         run: npm run dist
 
+      - name: Set package version for artifact
+        run: |
+          $version = node -p "require('./package.json').version"
+          "PACKAGE_VERSION=$version" >> $env:GITHUB_ENV
+
       - name: Upload installer artifact
         uses: actions/upload-artifact@v4
         with:
-          name: HelixMap-Desktop-Setup-2.0.0
-          path: desktop/release/HelixMap-Desktop-Setup-2.0.0.exe
+          name: HelixMap-Desktop-Setup-${{ env.PACKAGE_VERSION }}
+          path: desktop/release/HelixMap-Desktop-Setup-${{ env.PACKAGE_VERSION }}.exe
           if-no-files-found: error
           retention-days: 14

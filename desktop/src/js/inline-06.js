@@ -6985,8 +6985,7 @@ function renderCoverageBadge(mapEl, regEnriched, matchedData) {
   if (!topRegs.length) return;
 
   const el = document.createElement("div");
-  el.className = "note";
-  el.style.margin = "0 0 14px 0";
+  el.className = "hmCoveragePanel";
 
   let rows = "";
   for (const r of topRegs) {
@@ -6998,21 +6997,37 @@ function renderCoverageBadge(mapEl, regEnriched, matchedData) {
     const scorePct = (cov.score * 100).toFixed(0);
     const scoreColor = cov.score >= 0.7 ? "#6dca8c" : cov.score >= 0.45 ? "#e8b86a" : "#e87a7a";
     const pct = (n) => cov.total ? ((n / cov.total) * 100).toFixed(0) : "0";
-    rows += `<div style="margin-top:6px;font-size:0.78rem;">
-      <span class="swatch" style="display:inline-block;vertical-align:middle;margin-right:6px;background:${colorFor(r.region)}"></span>
-      <b>${name}</b>
-      <span style="color:${scoreColor};font-weight:700;margin-left:6px;">${scorePct}%</span>
-      <span style="color:#9a9aa5;margin-left:8px;">
-        REAL ${pct(cov.real)}% · LIT ${pct(cov.lit)}% · Blend ${pct(cov.blend)}% · fb ${pct(cov.other)}%
-      </span>
+    const sourcePct = [pct(cov.real), pct(cov.lit), pct(cov.blend), pct(cov.other)];
+    rows += `<div class="hmCoverageRow">
+      <div class="hmCoverageRowHead">
+        <span class="swatch" style="background:${colorFor(r.region)}"></span>
+        <b>${name}</b>
+        <b class="hmCoverageScore" style="--coverage-score:${scoreColor}">${scorePct}%</b>
+      </div>
+      <div class="hmCoverageTrack" aria-hidden="true">
+        <span class="hmCoverageReal" style="width:${sourcePct[0]}%"></span>
+        <span class="hmCoverageLit" style="width:${sourcePct[1]}%"></span>
+        <span class="hmCoverageBlend" style="width:${sourcePct[2]}%"></span>
+        <span class="hmCoverageOther" style="width:${sourcePct[3]}%"></span>
+      </div>
+      <div class="hmCoverageSources">
+        <span><i class="hmCoverageKey hmCoverageReal"></i>REAL ${sourcePct[0]}%</span>
+        <span><i class="hmCoverageKey hmCoverageLit"></i>LIT ${sourcePct[1]}%</span>
+        <span><i class="hmCoverageKey hmCoverageBlend"></i>BLEND ${sourcePct[2]}%</span>
+        <span><i class="hmCoverageKey hmCoverageOther"></i>OTHER ${sourcePct[3]}%</span>
+      </div>
     </div>`;
   }
 
-  el.innerHTML = `<b>Reference coverage</b> <span style="color:#6a6a75;font-size:0.75rem;">${window.hx?hx("(якість частот усередині кожного регіону, без опорної групи CEU з інших регіонів)","(frequency quality within each region, excluding CEU anchors from others)"):"(frequency quality within each region)"}</span>
-    ${rows}
-    <div style="margin-top:6px;font-size:0.72rem;color:#6a6a75;">
-      ${window.hx?hx("Велика частка змішаних референсів (BLEND) у E_EUR/JEW знижує надійність оцінки на рівні країн; орієнтуйся на результат за регіонами або на невизначену групу.","High Blend in E_EUR/JEW → weaker country-level; trust region / unresolved."):"Високий Blend у E_EUR/JEW → country-level слабший; довіряй region / unresolved."}
-    </div>`;
+  el.innerHTML = `<div class="hmCoverageHeading">
+      <b>${window.hx ? hx("Покриття референсів", "Reference coverage") : "Reference coverage"}</b>
+      <span>${window.hx?hx("Якість частот усередині кожного регіону","Frequency quality within each region"):"Frequency quality within each region"}</span>
+    </div>
+    <div class="hmCoverageRows">${rows}</div>
+    <details class="hmCoverageNote">
+      <summary>${window.hx ? hx("Як читати покриття", "How to read coverage") : "How to read coverage"}</summary>
+      <p>${window.hx?hx("Велика частка змішаних референсів (BLEND) у E_EUR/JEW знижує надійність оцінки на рівні країн; орієнтуйся на результат за регіонами або на невизначену групу.","High Blend in E_EUR/JEW weakens country-level resolution; use the regional result or unresolved group as the safer summary."):"Високий Blend у E_EUR/JEW послаблює country-level розділення; орієнтуйся на регіон або невизначену групу."}</p>
+    </details>`;
   mapEl.appendChild(el);
 }
 
@@ -10486,38 +10501,54 @@ function renderWhySignal(matchedData, regEnriched) {
   const explained = explainSignals(matchedData, topRegs, 6);
   body.innerHTML = "";
   let any = false;
-  for (const block of explained) {
+  for (const [blockIndex, block] of explained.entries()) {
     any = true;
     const rmeta = REGION_META.find(m => m.code === block.region);
+    const regionName = (window.HelixI18n && window.HelixI18n.regionName)
+      ? window.HelixI18n.regionName(block.region, rmeta ? rmeta.name : block.region)
+      : (rmeta ? rmeta.name : block.region);
+    const group = document.createElement("details");
+    group.className = "hmSnpGroup";
+    if (blockIndex === 0) group.open = true;
+    const summary = document.createElement("summary");
+    const peak = block.snps.length ? block.snps[0].delta.toFixed(2) : null;
+    summary.innerHTML = `<span class="swatch" style="background:${colorFor(block.region)}"></span>
+      <b>${regionName}</b>
+      <span class="hmSnpCount">${block.snps.length
+        ? `${block.snps.length} ${window.hx ? hx("найсильніших SNP", "top SNPs") : "top SNPs"}`
+        : (window.hx ? hx("без виразних SNP", "no standout SNPs") : "no standout SNPs")}</span>
+      ${peak ? `<span class="hmSnpPeak">${window.hx ? hx("Найсильніший", "Top pull") : "Top pull"} <b>+${peak}</b></span>` : ""}`;
+    group.appendChild(summary);
     if (!block.snps.length) {
-      const title0 = document.createElement("div");
-      title0.style.cssText = "font-size:0.8rem;margin:8px 0 4px;color:#b0b0bc;";
-      title0.innerHTML = `<span class="swatch" style="display:inline-block;vertical-align:middle;margin-right:6px;background:${colorFor(block.region)}"></span>` +
-        (rmeta ? rmeta.name : block.region) +
-        ` <span style="color:#8a8a95;font-size:0.72rem;">${window.hx?hx("— немає окремих SNP із сильним впливом (сигнал розподілений між багатьма ділянками або губиться в шумі)","— no individual SNPs with strong pull (signal spread across many loci or noise)"):"— немає окремих SNP із сильним впливом (сигнал розподілений між багатьма ділянками або губиться в шумі)"}</span>`;
-      body.appendChild(title0);
+      const note = document.createElement("p");
+      note.className = "hmSnpEmpty";
+      note.textContent = window.hx
+        ? hx("Окремих SNP із виразним впливом не знайдено: сигнал може бути розподілений між багатьма ділянками.", "No individual SNPs stand out; the signal may be spread across many loci.")
+        : "Окремих SNP із виразним впливом не знайдено.";
+      group.appendChild(note);
+      body.appendChild(group);
       continue;
     }
-    const title = document.createElement("div");
-    title.style.cssText = "font-size:0.8rem;margin:8px 0 4px;color:#b0b0bc;";
-    title.innerHTML = `<span class="swatch" style="display:inline-block;vertical-align:middle;margin-right:6px;background:${colorFor(block.region)}"></span>` +
-      (rmeta ? rmeta.name : block.region);
-    body.appendChild(title);
     const table = document.createElement("table");
-    table.className = "sigTable";
-    table.innerHTML = "<tr><th>SNP</th><th>Gene</th><th>You</th><th>Region f</th><th>Other f</th><th>Pull</th></tr>";
+    table.className = "sigTable hmSnpTable";
+    table.innerHTML = `<thead><tr>
+      <th>SNP</th><th>${hx("Ген", "Gene")}</th><th>${hx("Ваш генотип", "Your genotype")}</th>
+      <th>${hx("Частота в регіоні", "Region freq.")}</th><th>${hx("В інших", "Other freq.")}</th><th>${hx("Вплив", "Pull")}</th>
+    </tr></thead><tbody></tbody>`;
+    const tableBody = table.querySelector("tbody");
     for (const s of block.snps) {
       const tr = document.createElement("tr");
       const alleles = s.dosage === 2 ? "DD" : s.dosage === 1 ? "Dd" : "dd";
-      tr.innerHTML = `<td style="font-family:ui-monospace,monospace;font-size:0.72rem;">${s.rsid}</td>` +
-        `<td style="font-size:0.72rem;">${s.gene}</td>` +
+      tr.innerHTML = `<td class="hmSnpRsid">${s.rsid}</td>` +
+        `<td class="hmSnpGene">${s.gene}</td>` +
         `<td>${alleles}</td>` +
         `<td>${(s.fIn*100).toFixed(0)}%</td>` +
         `<td>${(s.fOut*100).toFixed(0)}%</td>` +
         `<td style="font-variant-numeric:tabular-nums;">+${s.delta.toFixed(2)}</td>`;
-      table.appendChild(tr);
+      tableBody.appendChild(tr);
     }
-    body.appendChild(table);
+    group.appendChild(table);
+    body.appendChild(group);
   }
   el.style.display = any ? "block" : "none";
 }
@@ -10897,6 +10928,7 @@ async function renderResults(pctArr, matchedCount, totalSnps, matchedData, regPc
   regWrap.className = "stageFade";
   const popWrap = document.createElement("div");
   popWrap.className = "stageFade";
+  popWrap.classList.add("hmPopulationDetail");
   const pieEl = document.getElementById("pie");
   if (pieEl) { pieEl.classList.remove("stageIn"); pieEl.classList.add("stageFade"); }
 
@@ -10905,20 +10937,31 @@ async function renderResults(pctArr, matchedCount, totalSnps, matchedData, regPc
     const trust = computeTrustScore(matchedData, regPctArr, nnlsRes, modelComp);
     try { window.__lastTrust = { score: trust.score, label: trust.label }; } catch (eTr) {}
     const tEl = document.createElement("div");
-    tEl.style.cssText = "margin:0 0 14px 0;padding:10px 12px;background:#1c2028;border-radius:8px;border-left:3px solid " + trust.color + ";";
-    tEl.style.color = "#edf2f8";
-    tEl.innerHTML = `<b>Model trust</b><span class="hmTip" tabindex="0" data-tip="${(window.hx?hx(
+    tEl.className = "hmTrustPanel";
+    tEl.style.setProperty("--trust-accent", trust.color);
+    tEl.innerHTML = `<div class="hmTrustHead">
+      <div class="hmTrustIntro">
+        <b>${window.hx ? hx("Довіра до моделі", "Model trust") : "Model trust"}</b>
+        <span class="hmTip" tabindex="0" data-tip="${(window.hx?hx(
   "Наскільки можна довіряти цим цифрам: скільки незалежних маркерів використано, чи узгоджуються ієрархічна модель EM, спрощена модель EM і NNLS, а також яка якість референсних частот. Це НЕ «відсоток точності визначення походження», а оцінка якості самого розрахунку.",
   "How much to trust these numbers: how many independent markers were used, whether hierarchical EM, flat EM, and NNLS agree with each other, and the quality of the reference frequencies. This is NOT an \u201cancestry accuracy %\u201d \u2014 it is the quality of the calculation itself."
-):"Наскільки можна довіряти цим цифрам.").replace(/"/g,"&quot;")}">?</span>: <span style="color:${trust.color};font-weight:700;">${trust.score}/100 · ${trust.label}</span>
-      <span style="color:#bdc7d5;font-size:0.75rem;margin-left:8px;">
-        loci ${(trust.nScore*100).toFixed(0)}% · EM↔NNLS ${(trust.agree*100).toFixed(0)}% ·
-        A↔B ${(trust.modelScore*100).toFixed(0)}% · ref.cov ${(trust.cov*100).toFixed(0)}%
-      </span>
-      <div style="font-size:0.75rem;color:#aeb8c8;margin-top:4px;">${window.hx?hx(
+):"Наскільки можна довіряти цим цифрам.").replace(/"/g,"&quot;")}">?</span>
+        <p>${window.hx?hx(
   "Кількість незалежних маркерів і узгодженість ієрархічної моделі EM, спрощеної моделі EM та NNLS. Це не «відсоток точності визначення походження».",
   "How many independent markers + whether hierarchical EM, flat EM, and NNLS agree. This is not an “ancestry accuracy %”."
-):"Кількість незалежних маркерів і узгодженість ієрархічної моделі EM, спрощеної моделі EM та NNLS. Це не «відсоток точності визначення походження»."}</div>`;
+):"Кількість незалежних маркерів і узгодженість моделей. Це не відсоток точності походження."}</p>
+      </div>
+      <div class="hmTrustScore">
+        <strong>${trust.score}</strong><span>/100</span><em>${trust.label}</em>
+      </div>
+    </div>
+    <div class="hmTrustMeter" role="meter" aria-label="Model trust score" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${trust.score}"><span style="width:${Math.max(0, Math.min(100, trust.score))}%;"></span></div>
+    <div class="hmTrustMetrics">
+      <span><b>${(trust.nScore*100).toFixed(0)}%</b>${window.hx ? hx("локуси", "loci") : "loci"}</span>
+      <span><b>${(trust.agree*100).toFixed(0)}%</b>EM↔NNLS</span>
+      <span><b>${(trust.modelScore*100).toFixed(0)}%</b>A↔B</span>
+      <span><b>${(trust.cov*100).toFixed(0)}%</b>${window.hx ? hx("покриття", "coverage") : "coverage"}</span>
+    </div>`;
     regWrap.appendChild(tEl);
   } catch (e) { console.warn("trust score", e); }
 
@@ -10927,26 +10970,30 @@ async function renderResults(pctArr, matchedCount, totalSnps, matchedData, regPc
     renderCoverageBadge(regWrap, regEnriched, matchedData);
   } catch (e) { console.warn("coverage", e); }
 
+  const modelNotes = document.createElement("details");
+  modelNotes.className = "hmModelNotes";
+  modelNotes.innerHTML = `<summary>${window.hx ? hx("Пояснення моделі та калібрування", "Model notes and calibration") : "Model notes and calibration"}</summary><div class="hmModelNotesBody"></div>`;
+  const modelNotesBody = modelNotes.querySelector(".hmModelNotesBody");
+
   // E_EUR calibration transparency: report coverage + usable EE-vs-NW contrasts,
   // never convert this diagnostic directly into ancestry %.
   try {
     const eeDiag = computeEECalibrationDiagnostic(matchedData, regPctArr);
     if (eeDiag) {
       const d = document.createElement("div");
-      d.className = "note";
-      d.style.margin = "0 0 14px 0";
-      d.innerHTML = `<b>E_EUR calibration</b>: ${eeDiag.pct.toFixed(1)}% signal · reference quality ${(eeDiag.coverage*100).toFixed(0)}% · ${eeDiag.informative}/${eeDiag.total} matched SNP have ≥0.05 EE↔NW contrast. <span style="color:#6a6a75">${window.hx?hx("Це перевірка моделі, а не визначення походження за родоводом.","This is model diagnostics, not genealogical ancestry."):"Це перевірка моделі, а не визначення походження за родоводом."}</span>`;
-      regWrap.appendChild(d);
+      d.className = "hmDiagnosticLine";
+      d.innerHTML = `<b>${window.hx ? hx("Калібрування E_EUR", "E_EUR calibration") : "E_EUR calibration"}</b>: ${eeDiag.pct.toFixed(1)}% signal · reference quality ${(eeDiag.coverage*100).toFixed(0)}% · ${eeDiag.informative}/${eeDiag.total} matched SNP have ≥0.05 EE↔NW contrast. <span>${window.hx?hx("Це перевірка моделі, а не визначення походження за родоводом.","This is a model diagnostic, not a genealogy estimate."):"Це перевірка моделі, а не оцінка родоводу."}</span>`;
+      modelNotesBody.appendChild(d);
     }
   } catch (e) { console.warn("EE calibration diagnostic", e); }
 
   // JS3 evidence-first mode: the catalog is not the result. Only populations that
   // survive the model/evidence screen are rendered as ancestry components.
   const evidenceNote = document.createElement("div");
-  evidenceNote.className = "note";
-  evidenceNote.style.margin = "0 0 10px 0";
-  evidenceNote.innerHTML = `<b>Evidence-first population mode</b>: ${window.hx ? hx("показано лише популяції, які справді підтримуються моделлю; довідкові записи й ненадійні наближені референси самі по собі не свідчать про походження.", "only populations with real model support are shown; reference/weak-proxy records do not become ancestry by themselves.") : "only populations with real model support are shown; reference/weak-proxy records do not become ancestry by themselves."}`;
-  regWrap.appendChild(evidenceNote);
+  evidenceNote.className = "hmDiagnosticLine";
+  evidenceNote.innerHTML = `<b>${window.hx ? hx("Відбір за доказами", "Evidence-first population mode") : "Evidence-first population mode"}</b>: ${window.hx ? hx("показано лише популяції, які справді підтримуються моделлю; довідкові записи й ненадійні наближені референси самі по собі не свідчать про походження.", "only populations with real model support are shown; reference/weak-proxy records do not become ancestry by themselves.") : "only populations with real model support are shown; reference/weak-proxy records do not become ancestry by themselves."}`;
+  modelNotesBody.appendChild(evidenceNote);
+  regWrap.appendChild(modelNotes);
 
   const tiers = [
     { key: "strong", title: (window.hx?hx("Сильні сигнали (регіони)","Strong signals (regions)"):"Сильні сигнали (регіони)"),
@@ -10963,10 +11010,12 @@ async function renderResults(pctArr, matchedCount, totalSnps, matchedData, regPc
   for (const t of tiers) {
     const rows = regEnriched.filter(x => x.tier === t.key);
     if (!rows.length) continue;
+    const tierSection = document.createElement("section");
+    tierSection.className = `hmSignalTier hmSignalTier-${t.key}`;
     const head = document.createElement("div");
-    head.className = "tierHead";
+    head.className = `tierHead tierHead-${t.key}`;
     head.innerHTML = t.title + '<span class="hmTip" tabindex="0" data-tip="' + String(t.tip).replace(/"/g, "&quot;") + '">?</span>';
-    regWrap.appendChild(head);
+    tierSection.appendChild(head);
 
     const table = document.createElement("table");
     table.className = "sigTable";
@@ -11013,7 +11062,8 @@ async function renderResults(pctArr, matchedCount, totalSnps, matchedData, regPc
         <td style="font-size:0.78rem;color:#9a9aa5;">${detail}</td>`;
       table.appendChild(tr);
     }
-    regWrap.appendChild(table);
+    tierSection.appendChild(table);
+    regWrap.appendChild(tierSection);
   }
 
   // Collapse close clusters (E_EUR etc.) into Unresolved when country-level is unreliable
@@ -11079,6 +11129,7 @@ async function renderResults(pctArr, matchedCount, totalSnps, matchedData, regPc
   // Optional: small population breakdown under weak/strong if user wants more detail
   const popHead = document.createElement("div");
   popHead.className = "tierHead";
+  popHead.classList.add("hmPopulationHeading");
   popHead.style.marginTop = "18px";
   popHead.textContent = (window.hx?hx("Деталізація по популяціях (всередині регіонів)","Population detail (within regions)"):"Population detail (within regions)");
   popWrap.appendChild(popHead);
@@ -11091,10 +11142,11 @@ async function renderResults(pctArr, matchedCount, totalSnps, matchedData, regPc
   popWrap.appendChild(popSearchWrap);
 
   const popTable = document.createElement("table");
-  popTable.className = "sigTable";
-  popTable.innerHTML = `<tr>
-    <th>Population</th><th>Signal</th><th>Confidence</th><th>Reference</th><th>Distance</th>
-  </tr>`;
+  popTable.className = "sigTable hmPopulationTable";
+  popTable.innerHTML = `<thead><tr>
+    <th>${hx("Популяція", "Population")}</th><th>${hx("Сигнал", "Signal")}</th><th>${hx("Впевненість", "Confidence")}</th><th>${hx("Референс", "Reference")}</th><th>${hx("Відстань", "Distance")}</th>
+  </tr></thead><tbody></tbody>`;
+  const popTableBody = popTable.querySelector("tbody");
   // Build the row list for this table.
   //
   // Problem this fixes: a flat "top-12 by global %" cut was unfair to regions that are
@@ -11149,9 +11201,17 @@ async function renderResults(pctArr, matchedCount, totalSnps, matchedData, regPc
       <td><span class="badge badge-${effTier}" title="${capNote}">${r.conf}${effTier !== r.tier ? " *" : ""}</span></td>
       <td><span class="badge refTierBadge refTier-${rt}" title="${REF_TIER_HINT[rt]}">${rt}</span></td>
       <td class="dist">${r.dist.toFixed(3)}</td>`;
-    popTable.appendChild(tr);
+    popTableBody.appendChild(tr);
   }
-  popWrap.appendChild(popTable);
+  const popCount = document.createElement("span");
+  popCount.className = "hmPopulationCount";
+  const populationCountTotal = popRows.slice(0, POP_TABLE_MAX_ROWS).length;
+  popCount.textContent = `${populationCountTotal} ${window.hx ? hx("популяцій", "populations") : "populations"}`;
+  popHead.appendChild(popCount);
+  const popTableWrap = document.createElement("div");
+  popTableWrap.className = "hmPopulationTableWrap";
+  popTableWrap.appendChild(popTable);
+  popWrap.appendChild(popTableWrap);
 
   // Wire the population-detail search box (created fresh each render, so wire fresh too)
   (function wireSigMapSearch() {
@@ -11168,6 +11228,9 @@ async function renderResults(pctArr, matchedCount, totalSnps, matchedData, regPc
       });
       if (emptyMsg) emptyMsg.style.display = (q && visible === 0) ? "inline" : "none";
       popTable.style.display = (q && visible === 0) ? "none" : "";
+      popCount.textContent = q
+        ? `${visible} ${window.hx ? hx("збігів", "matches") : "matches"}`
+        : `${populationCountTotal} ${window.hx ? hx("популяцій", "populations") : "populations"}`;
     });
   })();
 

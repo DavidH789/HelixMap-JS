@@ -43,6 +43,24 @@
       cacheEmpty: "Кеш порожній.",
       scriptLoading: "Скрипт ще вантажиться — спробуй за кілька секунд.",
       cacheReadFail: "Не вдалося прочитати кеш: {err}",
+      refPanelEyebrow: "БІБЛІОТЕКА РЕФЕРЕНСІВ",
+      refPanelTitle: "Референсна панель",
+      refPanelIntro: "Локальна бібліотека генетичних груп, з якими HelixMap порівнює дані.",
+      refStatSnps: "SNP у панелі",
+      refStatPops: "Популяцій",
+      refStatRegions: "Регіонів",
+      refSourceReal: "REAL · виміряні",
+      refSourceLit: "Наукові публікації",
+      refSourceBlend: "Змішані / наближені",
+      refDataTypesAria: "Типи референсних даних",
+      refBrowseTitle: "Популяції в панелі",
+      refBrowseHint: "Згруповано за континентами. Шукай за назвою, кодом або регіоном.",
+      refSearchPlaceholder: "Пошук популяції або регіону…",
+      refSearchAria: "Пошук популяцій у референсній панелі",
+      refEmpty: "За цим запитом популяцій не знайдено.",
+      refPanelPrivacy: "Дані панелі завантажуються з <code>helix-ref-panel.js</code> поруч із застосунком. Нічого не надсилається на сервер.",
+      refPopulationCount: "{n} популяцій",
+      refPopulationMatches: "Збігів: {n}",
       cacheDeleteFail: "Не вдалося видалити: {err}",
       processing: "Обробка: {name}…",
       processError: "Помилка обробки: {err}",
@@ -160,6 +178,13 @@
       legacyDiagSummary: "🔧 Розширена застаріла діагностика (дублює основні випробування нижче — відкривай лише для налагодження)",
       legacyHoldoutSummary: "🔧 Розширена застаріла діагностика — перевірка відкладених SNP (дублює кнопки 20/30/40% нижче)",
       labValidationSummary: "🧪 Валідація та бенчмарки",
+      exploreToolsTitle: "🧰 Додаткові інструменти аналізу",
+      exploreToolsHint: "Порівняння популяцій і симулятор",
+      labModelShortcutTitle: "Додаткові перевірки моделі",
+      labModelShortcutText: "Бенчмарки, стійкість і аудит референсів доступні в лабораторії.",
+      openLab: "Відкрити лабораторію →",
+      labModelDiagnosticsTitle: "🔬 Перевірка моделі й референсів",
+      labModelDiagnosticsHint: "Розширені перевірки — за потреби",
       compareTitle: "🔬 Порівняння вибраних популяцій",
       compareDesc: "Обери від 2 до 10 популяцій — HelixMap оцінить суміш лише серед них, без повторного запуску повного аналізу. Це окремий обмежений набір референсів, тому його результат не можна напряму порівнювати з відсотками повної моделі.",
       compareRun: "Порівняти",
@@ -312,6 +337,24 @@
       confRealCont: "Confusion matrix — continents (real data)",
       pcaStabReady: "Ready. Uses REF_PANEL frequencies (user DNA not required).",
       checkData: "Check data",
+      refPanelEyebrow: "REFERENCE LIBRARY",
+      refPanelTitle: "Reference Panel",
+      refPanelIntro: "A local library of genetic groups used by HelixMap for comparison.",
+      refStatSnps: "SNPs in panel",
+      refStatPops: "Populations",
+      refStatRegions: "Regions",
+      refSourceReal: "REAL · measured",
+      refSourceLit: "Scientific literature",
+      refSourceBlend: "Blended / proxy",
+      refDataTypesAria: "Reference data types",
+      refBrowseTitle: "Populations in this panel",
+      refBrowseHint: "Grouped by continent. Search by name, code, or region.",
+      refSearchPlaceholder: "Search population or region…",
+      refSearchAria: "Search populations in the reference panel",
+      refEmpty: "No populations match your search.",
+      refPanelPrivacy: "Panel data loads from <code>helix-ref-panel.js</code> beside the app. Nothing is uploaded to a server.",
+      refPopulationCount: "{n} populations",
+      refPopulationMatches: "{n} matches",
       demoBenchmark: "Demo benchmark",
       prepareLoo: "Prepare LOO benchmark",
       whySignalTitle: "Why this signal?",
@@ -339,6 +382,13 @@
       legacyDiagSummary: "🔧 Advanced / legacy diagnostics (duplicates the main benchmarks below — expand only for debugging)",
       legacyHoldoutSummary: "🔧 Advanced / legacy diagnostics — SNP-level hold-out (duplicates the Hold-out 20/30/40% buttons below)",
       labValidationSummary: "🧪 Validation and benchmarks",
+      exploreToolsTitle: "🧰 Explore analysis tools",
+      exploreToolsHint: "Population comparison and simulator",
+      labModelShortcutTitle: "Additional model checks",
+      labModelShortcutText: "Benchmarks, stability checks, and reference audits are available in the Lab.",
+      openLab: "Open Lab →",
+      labModelDiagnosticsTitle: "🔬 Model and reference diagnostics",
+      labModelDiagnosticsHint: "Advanced checks · optional",
       compareTitle: "🔬 Custom Population Comparison",
       compareDesc: "Choose 2–10 populations and HelixMap will estimate a mixture using only those groups, without rerunning the full analysis. This is a separate, restricted reference set, so its result is not directly comparable with Full Model percentages.",
       compareRun: "Compare",
@@ -365,11 +415,11 @@
 
   var CONT_EN = {
     AFR: "Africa", EUR: "Europe", MENA: "Near East / North Africa / Caucasus",
-    EAS: "East Asia / Altai", OCE: "Oceania / Australia", SAS: "South Asia", AMR: "Americas (admixed)"
+    EAS: "East Asia / Altai", OCE: "Oceania / Australia", SAS: "South Asia", AMR: "Americas (admixed)", Other: "Other"
   };
   var CONT_UK = {
     AFR: "Африка", EUR: "Європа", MENA: "Бл.Схід / Пн.Африка / Кавказ",
-    EAS: "Східна Азія / Алтай", OCE: "Океанія / Австралія", SAS: "Південна Азія", AMR: "Америка (змішана)"
+    EAS: "Східна Азія / Алтай", OCE: "Океанія / Австралія", SAS: "Південна Азія", AMR: "Америка (змішана)", Other: "Інші"
   };
 
   var REGION_EN = {
@@ -497,6 +547,9 @@
     try {
       if (typeof window.__helixRerenderI18n === "function") window.__helixRerenderI18n();
     } catch (e) {}
+    try {
+      if (typeof window.__helixFillRefPanel === "function") window.__helixFillRefPanel();
+    } catch (e2) {}
     return lang;
   }
 

@@ -24,6 +24,8 @@
             || (name === "matching" && id === "uxPanel-matching")
             || (name === "snp" && id === "uxPanel-snp")
             || (name === "refpanel" && id === "uxPanel-refpanel")
+            || (name === "gcie" && id === "uxPanel-gcie")
+            || (name === "harmony" && id === "uxPanel-harmony")
             || (name === "compare" && id === "uxPanel-compare")
             || (name === "reports" && id === "uxPanel-reports")
             || (name === "settings" && id === "uxPanel-settings")
@@ -39,6 +41,7 @@
       try { if (typeof v9Init === "function") v9Init(); } catch (e) {}
       try { if (typeof v9cInit === "function") v9cInit(); } catch (e) {}
     }
+    if (name === "gcie" && typeof window.__helixGcieRefresh === "function") window.__helixGcieRefresh();
     try {
       if (name === "matching" && typeof window.__helixFillMatching === "function") window.__helixFillMatching();
       if (name === "snp" && typeof window.__helixFillSnp === "function") window.__helixFillSnp();
@@ -48,7 +51,7 @@
   }
   window.__helixShowUx = showUx;
   var navigationFromHistory = false;
-  var hashToNav = { home: "home", results: "results", ethnicity: "ethnicity", matching: "matching", map: "map", worldmap: "map", pca: "pca", snp: "snp", refpanel: "refpanel", compare: "compare", reports: "reports", lab: "lab", settings: "settings" };
+  var hashToNav = { home: "home", results: "results", ethnicity: "ethnicity", matching: "matching", map: "map", worldmap: "map", pca: "pca", snp: "snp", refpanel: "refpanel", gcie: "gcie", harmony: "harmony", compare: "compare", reports: "reports", lab: "lab", settings: "settings" };
   window.helixNavigate = function (destination) {
     var navName = hashToNav[String(destination || "").replace(/^#/, "").toLowerCase()];
     var button = navName && document.querySelector('.hmNavItem[data-nav="' + navName + '"]');
@@ -142,6 +145,14 @@
         }
       });
     });
+    document.querySelectorAll("[data-harmony-open-chronos]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var gcieNav = document.querySelector('.hmNavItem[data-nav="gcie"]');
+        if (gcieNav) gcieNav.click();
+        var chronosTab = document.getElementById("gcieTab-chronos");
+        if (chronosTab) chronosTab.click();
+      });
+    });
     function restoreRoute() {
       navigationFromHistory = true;
       window.helixNavigate(location.hash.slice(1) || "home");
@@ -214,7 +225,7 @@
       if (src && src.length) {
         var rows = src.slice().sort(function (a, b) { return (b.pct || 0) - (a.pct || 0); }).slice(0, 14);
         var maxPct = Math.max.apply(null, rows.map(function (x) { return Number(x.pct) || 0; })) || 1;
-        var html = '<table class="hmMatchTable"><thead><tr><th>#</th><th>Population</th><th>Region</th><th>Similarity</th></tr></thead><tbody>';
+        var html = '<table class="hmMatchTable"><thead><tr><th>#</th><th>' + (window.hx ? hx("Популяція", "Population") : "Population") + '</th><th>' + (window.hx ? hx("Регіон", "Region") : "Region") + '</th><th>' + (window.hx ? hx("Внесок моделі", "Model contribution") : "Model contribution") + '</th></tr></thead><tbody>';
         rows.forEach(function (x, i) {
           var name = x.pop, region = x.region || "—";
           try {
@@ -271,7 +282,7 @@
         var sub = compareCard.querySelector(".hmOvCardHead .hmOvSub");
         var link = compareCard.querySelector(".hmOvLink");
         if (h) h.textContent = hx("Порівняння популяцій", "Population Comparison");
-        if (sub) sub.textContent = hx("Найближчі збіги за генетичною подібністю", "Closest matches by similarity");
+        if (sub) sub.textContent = hx("Найбільші оцінені внески моделі", "Largest estimated model contributions");
         if (link) link.textContent = hx("Відкрити повне зіставлення →", "Open full matching →");
       }
     } catch (e6) {}

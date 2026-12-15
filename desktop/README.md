@@ -1,44 +1,37 @@
-# HelixMap Desktop
+# HelixMap Desktop v2.4.0
 
 Windows desktop edition of HelixMap-JS, powered by Electron.
 
 ## Download
 
-Open the [GitHub Releases page](https://github.com/DavidH789/HelixMap-JS/releases) and download the Windows installer attached to the relevant desktop release. If no installer asset is listed, the release has not been packaged for download yet.
+Download the Windows installer from the [GitHub Releases page](https://github.com/DavidH789/HelixMap-JS/releases).
 
-## Build on Windows
+## Development
 
-Requirements: a supported Node.js LTS release and npm.
+Requirements are Windows x64, Node.js LTS and Python 3.12.
 
-1. Open a terminal in this `desktop` directory.
-2. Install dependencies:
-   ```powershell
-   npm ci
-   ```
-3. Confirm `build/icono.ico` exists. The Windows installer configuration references this icon. If it is missing, copy the project's approved icon file into `build/icono.ico` before building.
-4. Start the app for a local test:
-   ```powershell
-   npm start
-   ```
-5. Build the Windows installer:
-   ```powershell
-   npm run dist
-   ```
-6. Find the installer under `release/`.
+```powershell
+npm ci
+py -3.12 -m venv research\.venv
+research\.venv\Scripts\python.exe -m pip install -r src\chronos\requirements.txt
+npm run build:chronos
+npm start
+```
 
-## Project layout
+## Windows installer
 
-- `main.js` — Electron main process.
-- `src/` — packaged app interface and JavaScript.
-- `build/icono.ico` — Windows installer/app icon required by the current build configuration.
-- `package.json` / `package-lock.json` — scripts and pinned dependency tree.
+Run `npm run dist` after installing the Python dependencies. The installer is written to `release\HelixMap-Desktop-Setup-2.4.0.exe`. The CHRONOS engine is bundled for end users.
 
-Generated folders such as `node_modules/` and `release/` should not be committed. Upload the finished installer as an asset on a GitHub Release instead of adding the large installer to the source tree.
+## CHRONOS
 
-## Privacy and safety
+Open GCIE → CHRONOS, choose a results folder and run the pilot or buffered experiment. Full runs save replicate and summary CSVs, a manifest and optionally per-replicate trees.
 
-Do not include personal raw DNA files, exported personal results, credentials, tokens, or private configuration in a public build or repository. HelixMap is an exploratory model and is not a medical or forensic tool.
+## HARMONY
 
-## License
+The Global25 workspace compares population means using Euclidean and Manhattan distances and exports reports and a provisional label audit. Import your own authorized CSV or TXT reference table with a label column followed by PC1 through PC25. Reference data is processed locally for the current session. The Global25 table is not distributed with this release.
 
-The desktop wrapper is marked MIT in `package.json`. Review third-party dependency and data notices before distributing a release.
+Distances describe similarity of population mean coordinates. They do not establish historical waves, individual origins or ancestry proportions. Label tags require source review.
+
+## Notes
+
+The reference panel is included in `src/helix-ref-panel.js`.

@@ -2,80 +2,67 @@
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.22115165.svg)](https://doi.org/10.5281/zenodo.22115165)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Desktop release](https://img.shields.io/github/v/release/DavidH789/HelixMap-JS?label=Desktop)](https://github.com/DavidH789/HelixMap-JS/releases/latest)
 
-**Hierarchical Admixture & PCA Stability Lab** — a browser-based tool for exploring continent → region → population genetic signals from consumer raw DNA files (23andMe, AncestryDNA, MyHeritage, and VCF-style text).
+HelixMap-JS is a research and visualization workspace for exploring population genetic signals, PCA stability and reference-panel models. It includes a browser edition and a Windows desktop edition.
 
-> **Important:** results are model contributions under the current reference panel, not genealogical ancestry percentages, medical findings, or forensic conclusions.
+**Interpretation matters.** Model contributions depend on the reference panel and data quality. Results do not establish an individual's ancestry, nationality or ethnicity and are unsuitable for medical or forensic decisions.
 
-## Editions
+## Download HelixMap Desktop
 
-### Browser edition
+**Current desktop version 2.4.0** · Windows x64
 
-- Open `index.html` in a modern browser, or use the hosted version if available.
-- Load your own raw DNA file locally.
-- Processing is designed to run on your device; review the app's privacy notes before use.
+[Download the Windows installer](https://github.com/DavidH789/HelixMap-JS/releases/download/v2.4.0/HelixMap-Desktop-Setup-2.4.0.exe) · [All releases](https://github.com/DavidH789/HelixMap-JS/releases) · [Desktop source and build guide](desktop/README.md)
 
-### Windows desktop edition
+The installer includes the CHRONOS engine. Previous releases remain available on the releases page.
 
-A Windows desktop wrapper built with Electron is available in [`desktop/`](desktop/).
+## Research workspaces
 
-- **Installer:** check the [GitHub Releases page](https://github.com/DavidH789/HelixMap-JS/releases). A downloadable installer must be attached to a release before this link provides a direct download.
-- **Source and build instructions:** [`desktop/README.md`](desktop/README.md).
-- **Current desktop package version:** 2.4.0.
-
-The desktop edition packages the app for Windows. It does not turn the tool into a clinical or forensic product.
-
-## Features
-
-- Hierarchical admixture modelling: continents → regions → populations.
-- Frequency quality weighting for reference data.
-- PCA and stability diagnostics.
-- Validation and model-comparison tools.
-- Client-side processing design; any optional local caching is controlled by the app/browser.
-
-## Quick start
-
-1. Open `index.html` in Chrome, Firefox, or another modern browser.
-2. Load a supported raw DNA text/CSV/ZIP file.
-3. Review the in-app quality indicators and limitations before interpreting results.
-
-No account or server is required for the browser workflow. Avoid uploading personal genetic data to public repositories, issues, or discussions.
-
-## Interpretation limits
-
-| Suitable for | Not suitable for |
+| Workspace | What it provides |
 | --- | --- |
-| Exploratory genetic-signal visualisation | Clinical diagnosis or treatment decisions |
-| Learning about PCA and reference-panel models | Forensic identification |
-| Comparing model outputs with their stated limitations | Definitive claims of national or ethnic identity |
+| Hierarchical models | Explore continent, region and population signals with reference quality indicators. |
+| PCA and stability lab | Inspect projections, model comparisons and validation diagnostics. |
+| GCIE / CHRONOS | Run a simulation pilot or buffered experiment and save CSV results, a manifest and optional tree files. |
+| HARMONY | Compare population mean coordinates using Euclidean and Manhattan distances, review provisional label tags and export JSON reports. |
 
-Country-level populations can be genetically close, and weak country-level estimates should be treated cautiously. Reference-panel coverage and data quality affect results.
+CHRONOS and HARMONY are available in the desktop edition. HARMONY requires an authorized local CSV or TXT reference table with a label column and PC1–PC25. The Global25 reference table is not included in the distribution. HARMONY comparisons describe coordinate similarity and do not establish historical migration waves or individual origins.
 
-## Privacy
+## Getting started
 
-- Treat raw genotypes and personal DNA reports as highly sensitive information.
-- Do not commit personal DNA files, API keys, access tokens, or private test results to this repository.
-- Check the app's own privacy and caching controls before processing your data.
+### Windows
+
+1. Download and run the installer from the latest release.
+2. Open HelixMap Desktop and review the in-app quality and privacy information.
+3. For CHRONOS, open GCIE → CHRONOS and choose a results folder.
+4. For HARMONY, import your authorized reference table.
+
+### Browser
+
+Open `index.html` in a modern browser. Load a supported raw DNA file locally and review the quality indicators before interpreting results. Supported formats include consumer raw DNA text and VCF-style inputs, subject to the app's parser.
+
+## Development
+
+The desktop source is in [`desktop/`](desktop/). See the [build guide](desktop/README.md) for Node.js and Python 3.12 setup, CHRONOS packaging and Windows installer commands. Scientific methods and limitations are documented in [METHODS.md](METHODS.md).
+
+## Privacy and limitations
+
+- Treat raw genotypes and personal DNA reports as sensitive. Keep them out of public commits, issues and discussions.
+- Review the app's privacy and storage controls before loading personal data.
+- Reference coverage, data quality and closely related populations can affect model stability. Label audits are provisional and require source review.
+- HelixMap is intended for research, education and visualization. It does not provide clinical diagnosis or forensic identification.
 
 ## Citation
 
-If you use HelixMap-JS in coursework, research, or a portfolio, cite:
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.22115165.svg)](https://doi.org/10.5281/zenodo.22115165)
 
-> David (@DavidH789). *HelixMap-JS: Hierarchical Admixture & PCA Stability Lab*. Version 19.0. https://github.com/DavidH789/HelixMap-JS
+Cite the archived version used in your work and include the release tag or commit for reproducibility. See [CITATION.cff](CITATION.cff).
 
-## License and third-party data
+## License and data
 
-The project code is released under the MIT License; see [`LICENSE`](LICENSE). Reference allele frequencies and embedded 1000 Genomes/NYGC-derived materials remain subject to their original terms and the relevant cited sources. This repository does not claim ownership of those third-party data.
+Project code is licensed under [MIT](LICENSE). Third-party reference data remain subject to their original terms and cited sources. Verify redistribution rights before sharing any reference tables.
 
 ## Author
 
-**David** — [@DavidH789](https://github.com/DavidH789). Issues and pull requests are welcome.
+**David** · [@DavidH789](https://github.com/DavidH789) · [Related project HelixOne](https://github.com/DavidH789/HelixOne)
 
-Related project: [HelixOne](https://github.com/DavidH789/HelixOne).
-
-## Roadmap
-
-- [ ] Further separate the model engine from the UI.
-- [ ] Export results to JSON/CSV.
-- [ ] Improve documentation and reproducibility notes.
-- [ ] Review offline support and browser storage controls.
+Issues and pull requests are welcome. Please exclude personal genetic data from reports.

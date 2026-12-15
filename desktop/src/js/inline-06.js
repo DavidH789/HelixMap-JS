@@ -8037,11 +8037,13 @@ function drawPCAView(pca, view) {
   if (ctrl3d) ctrl3d.style.display = "none";
   svg.innerHTML = "";
   const opts = window.__pcaOpts || { lines: true, hulls: true, alllabels: false, fadeCont: null };
-  const W = 780, H = 560;
+  const scientific = document.documentElement.dataset.hmUi === "scientific";
+  const W = 780, H = scientific ? 480 : 560;
+  svg.style.cursor = ""; svg.style.touchAction = "";
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   svg.setAttribute("width", "100%");
   svg.setAttribute("height", String(H));
-  const pad = { l: 58, r: 40, t: 40, b: 56 };
+  const pad = scientific ? { l: 76, r: 32, t: 30, b: 66 } : { l: 58, r: 40, t: 40, b: 56 };
   const plotW = W - pad.l - pad.r;
   const plotH = H - pad.t - pad.b;
 
@@ -8076,9 +8078,10 @@ function drawPCAView(pca, view) {
   svg.appendChild(el("rect", { x: 0, y: 0, width: W, height: H, fill: pcaColors.bg }));
 
   // grid
-  for (let g = 0; g <= 4; g++) {
-    const gx = pad.l + (plotW * g) / 4;
-    const gy = pad.t + (plotH * g) / 4;
+  const divisions = scientific ? 6 : 4;
+  for (let g = 0; g <= divisions; g++) {
+    const gx = pad.l + (plotW * g) / divisions;
+    const gy = pad.t + (plotH * g) / divisions;
     svg.appendChild(el("line", { x1: gx, y1: pad.t, x2: gx, y2: pad.t + plotH, stroke: pcaColors.grid, "stroke-width": "1" }));
     svg.appendChild(el("line", { x1: pad.l, y1: gy, x2: pad.l + plotW, y2: gy, stroke: pcaColors.grid, "stroke-width": "1" }));
   }
@@ -8157,6 +8160,7 @@ function drawPCAView(pca, view) {
   }
 
   // Population points
+  const labelQueue = [];
   for (const s of pca.scores) {
     const cont = contOf(s.code);
     const faded = opts.fadeCont && opts.fadeCont !== cont;
@@ -8164,7 +8168,7 @@ function drawPCAView(pca, view) {
     const cx = sx(s[kx]), cy = sy(s[ky]);
     const jew = isJewLike(s.code);
     const isNear = nearestCodes.has(s.code);
-    const r = jew ? 10 : isNear ? 9 : 7;
+    const r = scientific ? (isNear ? 6 : 4.8) : (jew ? 10 : isNear ? 9 : 7);
     const c = el("circle", {
       cx, cy, r,
       class: "pcaCE",
@@ -8179,10 +8183,12 @@ function drawPCAView(pca, view) {
     const coverageMeta = pcaCoverageMeta(s);
     title.textContent = `${helixPopDisplayName(s.code, meta ? meta.name : s.code)} (${s.code})\n${coverageMeta.label}: ${coverageMeta.used}/${coverageMeta.total} SNP (${coverageMeta.pct.toFixed(1)}%)\nPC1=${s.pc1.toFixed(3)}  PC2=${s.pc2.toFixed(3)}  PC3=${(s.pc3||0).toFixed(3)}`;
     c.appendChild(title);
+    if (scientific) c.dataset.hmPop = s.code;
     svg.appendChild(c);
 
     const showLabel = opts.alllabels || PRIORITY_LABELS.has(s.code) || nearestCodes.has(s.code) || jew;
     if (showLabel && !faded) {
+      if (scientific) { labelQueue.push({s, cx, cy, cont, isNear, jew, name: helixPopDisplayName(s.code, meta ? meta.name : s.code)}); continue; }
       // simple collision offset by index hash
       const offX = 11 + ((s.code.charCodeAt(0) + s.code.length) % 5);
       const offY = 4 + ((s.code.charCodeAt(s.code.length - 1) || 0) % 7) - 2;
@@ -8194,11 +8200,38 @@ function drawPCAView(pca, view) {
         "font-size": jew || isNear ? "12.5" : "11",
         "font-weight": jew || isNear ? "700" : "500"
       });
-      t.textContent = s.code;
+      t.textContent = document.documentElement.dataset.hmUi === "scientific" && isNear && !opts.alllabels
+        ? helixPopDisplayName(s.code, meta ? meta.name : s.code) : s.code;
+      t.classList.add("hmPcaPopulationLabel");
+      if (isNear) t.classList.add("hmPcaNearestLabel");
       svg.appendChild(t);
     }
   }
 
+  // Scientific view: prioritize readable labels, keep every actual point and tooltip.
+  if (scientific) {
+    const occupied = [{x:ux-23,y:uy-38,w:46,h:61}];
+    const pointBoxes = pca.scores.map(s => ({x:sx(s[kx])-5,y:sy(s[ky])-5,w:10,h:10}));
+    const intersects = (a,b) => a.x < b.x+b.w+2 && a.x+a.w+2 > b.x && a.y < b.y+b.h+2 && a.y+a.h+2 > b.y;
+    labelQueue.sort((a,b) => Number(b.isNear)-Number(a.isNear));
+    for (const a of labelQueue) {
+      const full = a.name.replace(/\s*\([^)]*\)/g, "").replace(/\)+$/g, "").trim() || a.s.code;
+      const text = a.isNear && !opts.alllabels && full.length <= 24 ? full : a.s.code;
+      const w = Math.max(24, text.length * 7.4 + 5), h = 15;
+      let chosen = null;
+      for (const [ox,oy] of [[9,-18],[9,7],[-w-9,-18],[-w-9,7],[-w/2,-30],[-w/2,17],[24,-33],[-w-24,20]]) {
+        const b = {x:a.cx+ox,y:a.cy+oy,w,h};
+        if (b.x<pad.l || b.y<pad.t || b.x+b.w>W-pad.r || b.y+b.h>H-pad.b) continue;
+        if (occupied.some(q=>intersects(b,q)) || pointBoxes.some(q=>intersects(b,q))) continue;
+        chosen=b; break;
+      }
+      if (!chosen) continue;
+      occupied.push(chosen);
+      if (Math.hypot(chosen.x+w/2-a.cx,chosen.y+h/2-a.cy)>24) svg.appendChild(el("line",{x1:a.cx,y1:a.cy,x2:chosen.x+w/2,y2:chosen.y+h/2,stroke:pcaColors.axis,opacity:".36","stroke-width":".8"}));
+      const t=el("text",{x:chosen.x+2,y:chosen.y+12,fill:pcaColors.label,"font-size":"11","font-weight":a.isNear?"700":"500",class:"pcaCE hmPcaPopulationLabel","data-cont":a.cont});
+      t.textContent=text; svg.appendChild(t);
+    }
+  }
   // USER marker (on top)
   svg.appendChild(el("circle", { cx: ux, cy: uy, r: 20, class: "pcaYouGlow", fill: "none", stroke: "rgba(79,224,216,0.45)", "stroke-width": "9" }));
   svg.appendChild(el("circle", { cx: ux, cy: uy, r: 15, fill: "none", stroke: "#fff", "stroke-width": "3" }));
@@ -8214,6 +8247,14 @@ function drawPCAView(pca, view) {
     svg.appendChild(t);
     return t;
   };
+  if (scientific) {
+    const fmt = n => Number(n.toPrecision(3)).toString();
+    for (let g=0;g<=divisions;g++) {
+      const f=g/divisions;
+      lab(fmt(minX+(maxX-minX)*f),pad.l+plotW*f,H-pad.b+19,{"font-size":"11"});
+      lab(fmt(maxY-(maxY-minY)*f),pad.l-9,pad.t+plotH*f+4,{"font-size":"11","text-anchor":"end"});
+    }
+  }
   lab(`${labX} (${Number(vx).toFixed(1)}% variance)`, pad.l + plotW / 2, H - 16);
   lab(`${labY} (${Number(vy).toFixed(1)}%)`, 14, pad.t + plotH / 2, {
     "text-anchor": "middle",
@@ -8400,7 +8441,8 @@ function drawPCAView3D(pca) {
       '<button type="button" class="modeTab active" id="pca3DAutoBtn">🌀 ' + (window.hx ? hx("Авто-обертання", "Auto-rotate") : "Авто-обертання") + '</button>' +
       '<button type="button" class="modeTab" id="pca3DShotBtn">📸 ' + (window.hx ? hx("Скріншот", "Screenshot") : "Скріншот") + '</button>';
     const varBarsEl = document.getElementById("pcaVarBars");
-    if (varBarsEl && varBarsEl.parentNode) varBarsEl.parentNode.insertBefore(ctrl3d, varBarsEl);
+    const chart = svg.parentElement;
+    if (chart && chart.parentNode) chart.parentNode.insertBefore(ctrl3d, chart);
     ctrl3d.querySelector("#pca3DFitBtn").addEventListener("click", () => {
       Object.assign(window.__pca3D, { yaw: 0.55, pitch: -0.32, zoom: 1, vYaw: 0, vPitch: 0, lastInteract: performance.now() });
       pca3DSaveView();
@@ -8601,6 +8643,7 @@ function drawPCAView3D(pca) {
     const coverageMeta = pcaCoverageMeta(p.s);
     title.textContent = `${helixPopDisplayName(p.code, meta ? meta.name : p.code)} (${p.code})\n${coverageMeta.label}: ${coverageMeta.used}/${coverageMeta.total} SNP (${coverageMeta.pct.toFixed(1)}%)\nPC1=${p.s.pc1.toFixed(3)}  PC2=${p.s.pc2.toFixed(3)}  PC3=${(p.s.pc3||0).toFixed(3)}`;
     c.appendChild(title);
+    if (document.documentElement.dataset.hmUi === "scientific") c.dataset.hmPop = p.code;
     svg.appendChild(c);
 
     // Keep the default 3D view calm: label only the three closest references.
@@ -8622,6 +8665,8 @@ function drawPCAView3D(pca) {
         opacity: (faded ? 0.14 : 0.96).toFixed(2)
       });
       t.textContent = p.code;
+      t.classList.add("hmPcaPopulationLabel");
+      if (isNear) t.classList.add("hmPcaNearestLabel");
       svg.appendChild(t);
     }
   }
@@ -8639,6 +8684,7 @@ function drawPCAView3D(pca) {
   hint.textContent = window.hx
     ? hx("🖱 Перетягуй або зведи пальці, щоб обертати й наближати · колесо — масштаб · ←↑↓→ +/− R — керування з клавіатури · подвійне клацання — скинути", "🖱 Drag/pinch to rotate & zoom · wheel to zoom · arrows/+/−/R to use keyboard · double-click to reset")
     : "🖱 Перетягуй або зведи пальці, щоб обертати й наближати · колесо — масштаб · ←↑↓→ +/− R — керування з клавіатури · подвійне клацання — скинути";
+  if (document.documentElement.dataset.hmUi === "scientific") hint.textContent = hx("Перетягування — обертання · колесо — масштаб · подвійний клік — скинути", "Drag to rotate · wheel to zoom · double-click to reset");
   svg.appendChild(hint);
 
   // variance bars — all three axes are "live" in 3D
@@ -8720,11 +8766,12 @@ function drawPCAView3D(pca) {
     const pointers = new Map(); // pointerId -> {x,y}
     let lastX = 0, lastY = 0, raf = null;
     let pinchDist = 0;
-    const redraw = () => { if (window.__lastPCA) drawPCAView3D(window.__lastPCA); };
+    const redraw = () => { if (window.__pcaView === "123" && window.__lastPCA) drawPCAView3D(window.__lastPCA); };
     const touch = () => { ROT2.lastInteract = performance.now(); };
     const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
     svg.addEventListener("pointerdown", (e) => {
+      if (window.__pcaView !== "123") return;
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       touch();
       try { svg.setPointerCapture(e.pointerId); } catch (err) {}
@@ -8740,6 +8787,7 @@ function drawPCAView3D(pca) {
     });
 
     svg.addEventListener("pointermove", (e) => {
+      if (window.__pcaView !== "123") return;
       if (!pointers.has(e.pointerId)) return;
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       touch();
@@ -8787,6 +8835,7 @@ function drawPCAView3D(pca) {
     svg.addEventListener("pointercancel", release);
 
     svg.addEventListener("wheel", (e) => {
+      if (window.__pcaView !== "123") return;
       e.preventDefault();
       touch();
       ROT2.zoom = Math.max(0.5, Math.min(2.6, ROT2.zoom * (e.deltaY > 0 ? 0.92 : 1.08)));
@@ -8795,6 +8844,7 @@ function drawPCAView3D(pca) {
     }, { passive: false });
 
     svg.addEventListener("dblclick", () => {
+      if (window.__pcaView !== "123") return;
       Object.assign(ROT2, { yaw: 0.55, pitch: -0.32, zoom: 1, vYaw: 0, vPitch: 0 });
       touch();
       pca3DSaveView();
@@ -8804,6 +8854,7 @@ function drawPCAView3D(pca) {
     // keyboard: arrows rotate, +/- zoom, R resets — svg needs to be focusable
     svg.tabIndex = 0;
     svg.addEventListener("keydown", (e) => {
+      if (window.__pcaView !== "123") return;
       const STEP = 0.12;
       let handled = true;
       switch (e.key) {
@@ -10257,12 +10308,12 @@ function fillOverviewCompare(enriched) {
   var body = document.getElementById("hmOvCompareBody");
   if (!body) return;
   if (!enriched || !enriched.length) {
-    body.innerHTML = '<p class="hmOvMuted">' + (window.hx ? hx("Запусти аналіз, щоб побачити найближчі популяції.", "Run analysis to see closest populations.") : "Run analysis to see closest populations.") + '</p>';
+    body.innerHTML = '<p class="hmOvMuted">' + (window.hx ? hx("Запусти аналіз, щоб побачити оцінені внески.", "Run analysis to see estimated contributions.") : "Run analysis to see estimated contributions.") + '</p>';
     return;
   }
   var rows = enriched.slice(0, 8);
   var maxPct = Math.max.apply(null, rows.map(function (x) { return Number(x.pct) || 0; })) || 1;
-  var html = '<table class="hmMatchTable"><thead><tr><th>' + (window.hx ? hx("Популяція", "Population") : "Population") + '</th><th>' + (window.hx ? hx("Подібність", "Similarity") : "Similarity") + '</th></tr></thead><tbody>';
+  var html = '<table class="hmMatchTable"><thead><tr><th>' + (window.hx ? hx("Популяція", "Population") : "Population") + '</th><th>' + (window.hx ? hx("Внесок моделі", "Model contribution") : "Model contribution") + '</th></tr></thead><tbody>';
   rows.forEach(function (x) {
     var name = x.pop;
     try {
@@ -10786,6 +10837,7 @@ async function renderResults(pctArr, matchedCount, totalSnps, matchedData, regPc
   // parsing/matching. Baseline pctArr is the "Original" reference for What-If.
   window.__lastMatchedData = matchedData;
   window.__lastPctArr = pctArr;
+  try { if (typeof window.__helixGcieRefresh === "function") window.__helixGcieRefresh(); } catch (eGcie) {}
 
   try {
     const cmpBox = document.getElementById("compareBlock");
@@ -13147,7 +13199,7 @@ if (typeof window.handleFile === 'function') { try { window.__admixReady = true;
 // They are declared inside __helixRunAfterPanel, so without this a later script calling
 // computeAdmixture() throws "computeAdmixture is not defined" after a kit upload.
 try {
-  const __expose = { computeAdmixture: typeof computeAdmixture === "function" ? computeAdmixture : undefined,
+  const __expose = { drawPCAView: drawPCAView, helixPopDisplayName: helixPopDisplayName, computeAdmixture: typeof computeAdmixture === "function" ? computeAdmixture : undefined,
     runRealOnlyEM: typeof runRealOnlyEM === "function" ? runRealOnlyEM : undefined,
     runHierarchicalEM: typeof runHierarchicalEM === "function" ? runHierarchicalEM : undefined,
     runEMGeneric: typeof runEMGeneric === "function" ? runEMGeneric : undefined,

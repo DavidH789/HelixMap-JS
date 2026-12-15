@@ -11,6 +11,9 @@
 <script src="./js/inline-01.js"></script>
 
 <link rel="stylesheet" href="./css/helix.css">
+<script src="./js/appearance.js"></script>
+<script src="./js/settings-center.js"></script>
+<link rel="stylesheet" href="./css/scientific-ui.css">
 
 
 
@@ -75,6 +78,14 @@
     <span class="navIcon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16v12H4z"/><path d="M8 7V5h8v2"/><path d="M9 12h6"/></svg></span>
     <span>Reference Panel</span>
   </button>
+  <button type="button" class="hmNavItem" data-nav="gcie" data-ux="gcie">
+    <span class="navIcon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M22 12h-3M12 22v-3M2 12h3"/></svg></span>
+    <span>GCIE</span>
+  </button>
+  <button type="button" class="hmNavItem" data-nav="harmony" data-ux="harmony">
+    <span class="navIcon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 5c4 0 4 14 8 14s4-14 8-14"/><path d="M5 19c4 0 4-14 8-14s4 14 8 14"/><path d="M7 8h10M7 12h10M7 16h10"/></svg></span>
+    <span>HARMONY</span>
+  </button>
   <button type="button" class="hmNavItem helix-pro" data-nav="compare" data-ux="compare">
     <span class="navIcon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="7" height="14" rx="1.5"/><rect x="14" y="5" width="7" height="14" rx="1.5"/><path d="M10 12h4"/></svg></span>
     <span>Compare kits</span>
@@ -120,6 +131,14 @@
 
 <!-- ========== TOP BAR ========== -->
 <header class="hmTopbar">
+  <div class="hmCommandSearch" id="hmCommandSearch" role="search">
+    <label class="hmCommandSearchBox" for="hmCommandSearchInput">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 4.5 4.5"></path></svg>
+      <input id="hmCommandSearchInput" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="hmCommandSearchResults" autocomplete="off" placeholder="Search sections, populations, tools…">
+      <kbd>⌘ K</kbd>
+    </label>
+    <div class="hmCommandSearchResults" id="hmCommandSearchResults" role="listbox" hidden></div>
+  </div>
   <div class="hmHomeTopLabel" id="hmHomeTopLabel">
     <svg viewBox="0 0 24 24" width="16" height="16" class="hmInlineStyle1"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
     <span>Advanced Genetic Analysis Platform</span>
@@ -520,10 +539,10 @@
     <section class="hmOvCard" id="hmOvCompareCard">
       <div class="hmOvCardHead">
         <h3>Population Comparison</h3>
-        <span class="hmOvSub">Closest matches by similarity</span>
+        <span class="hmOvSub">Largest estimated model contributions</span>
       </div>
       <div id="hmOvCompareBody">
-        <p class="hmOvMuted">Run analysis to see closest populations.</p>
+        <p class="hmOvMuted">Run analysis to see estimated contributions.</p>
       </div>
       <button type="button" class="hmOvLink" onclick="helixNavigate('matching')">Open full matching →</button>
     </section>
@@ -588,10 +607,15 @@
 <!-- PCA moved to own panel -->
 <div class="uxPanel hmInlineStyle2" id="uxPanel-pca">
 <div class="card hmInlineStyle2" id="pcaCard">
-  <h2 data-i18n="pcaTitle">📊 PCA — твоя позиція серед референсів</h2>
-  <p data-i18n-html="pcaDesc" class="hmInlineStyle35">
+  <header class="hmSectionHero hmPcaHero">
+  <div><span class="hmSectionEyebrow">HELIXMAP · POPULATION STRUCTURE</span><h2 data-i18n="pcaTitle">PCA Analysis</h2>
+  <p class="hmSectionLead" data-i18n="pcaHeroLead">Explore genetic similarity and population structure.</p>
+  </div><span class="hmSectionHeroMark" aria-hidden="true">PCA</span>
+  </header>
+  <details class="hmPcaMethod hmGcieMethod"><summary data-i18n="pcaMethod">Method &amp; interpretation</summary><p data-i18n-html="pcaDesc" class="hmInlineStyle35">
     v18 Frequency-PCA: <b>LD pruning</b> (1 SNP per LD locus by max Rosenberg In) + <b>AIT weight √In</b>. Shows the top-3 principal components (PC1–PC3). PC1/PC2 usually separate continents; PC3 often captures the MENA/JEW ↔ S_EUR cline. Controls: lines to your top-3 nearest references, convex hulls by continent, and all population labels. <b>YOU</b> is your projection into the same space (geometry, not admixture %).
   </p>
+  </details>
   <div class="modeTabs" id="pcaContextTabs" role="group" aria-label="PCA reference context">
     <button class="modeTab active" type="button" data-pcacontext="global" data-i18n="pcaContextGlobal">🌍 Глобальний</button>
     <button class="modeTab" type="button" data-pcacontext="jewish" data-i18n="pcaContextJewish">✡️ Єврейський контекст</button>
@@ -603,17 +627,27 @@
     <button class="modeTab" type="button" data-pcaview="23">PC2 × PC3</button>
     <button class="modeTab" type="button" data-pcaview="123">🌐 3D (PC1×PC2×PC3)</button>
   </div>
+  <div class="hmPcaWorkspace">
+  <aside class="hmPcaInspector">
+  <div class="hm008Only hm008Heading" data-hm008-uk="Налаштування графіка">Plot settings</div>
   <div class="modeTabs hmInlineStyle37" id="pcaOptTabs">
     <button class="modeTab active" type="button" data-pcaopt="lines" id="pcaOptLines" data-i18n="pcaOptLines">🔗 Лінії до top-3</button>
     <button class="modeTab active" type="button" data-pcaopt="hulls" id="pcaOptHulls" data-i18n="pcaOptHulls">⬡ Hulls</button>
     <button class="modeTab" type="button" data-pcaopt="alllabels" id="pcaOptLabels" data-i18n="pcaOptLabels">🏷 Усі підписи</button>
     <button class="modeTab" type="button" id="pcaExportPngBtn" data-i18n="sharePcaPng">🖼️ PCA PNG</button>
   </div>
-  <div id="pcaVarBars" class="hmInlineStyle38"></div>
+  <div id="hmPcaPopInspector" class="hm008Only hm008Panel"></div>
+  </aside>
+  <div class="hmPcaChartColumn">
   <div class="hmInlineStyle39">
     <svg id="pcaSvg" width="480" height="360" viewBox="0 0 480 360" class="hmInlineStyle40"></svg>
   </div>
   <div id="pcaLegend" class="hmInlineStyle41"></div>
+  </div>
+  </div>
+  <div class="hm008Only hm008Heading" data-hm008-uk="Пояснена дисперсія">Explained variance</div>
+  <div id="pcaVarBars" class="hmInlineStyle38"></div>
+  <div class="hm008Only hm008Heading" data-hm008-uk="Генетичні відстані PCA">PCA distances</div>
   <div class="note hmInlineStyle42" id="pcaNote"></div>
   <div id="pcaNearestTable" class="hmInlineStyle43"></div>
   <div id="pcaUserStability" class="pcaStabCard hmInlineStyle44">
@@ -1466,7 +1500,7 @@
 <div class="uxPanel hmInlineStyle2" id="uxPanel-matching">
   <div class="card">
     <h2 class="hmInlineStyle98">Population Matching</h2>
-    <p class="note hmInlineStyle99">Closest reference populations by genetic similarity. Higher % = stronger match to that reference.</p>
+    <p class="note hmInlineStyle99">Reference populations ranked by estimated model contribution. Bars are relative to the largest displayed contribution. For genetic distance, open the Genetic similarity tab in Ethnicity &amp; Admixture.</p>
     <div id="hmMatchingBody">
       <div class="hmEmptyState" id="hmMatchingEmpty">No analysis yet. Upload a raw DNA file on <b>Home</b>, then return here.</div>
       <div id="hmMatchingList" class="hmInlineStyle28"></div>
@@ -1523,11 +1557,214 @@
   </div>
 </div>
 
+<!-- ===== Genetic Community Inference Engine ===== -->
+<div class="uxPanel hmInlineStyle2" id="uxPanel-gcie">
+  <div class="card hmGcieCard">
+    <header class="hmGcieHero">
+      <div><span class="hmGcieEyebrow">HELIXMAP · RESEARCH PREVIEW</span>
+        <h2>Genetic community analysis</h2>
+        <p>Compare your sample with measured populations in the HelixMap reference panel.</p>
+      </div>
+      <div class="hmGcieHeroAction"><span class="hmGcieBadge">GCIE · PREVIEW</span><button type="button" class="btn" id="gcieRun" disabled>Analyze sample</button><span id="gcieRunStatus" class="hmGcieRunStatus">Load and analyze a DNA sample on Home first.</span></div>
+    </header>
+    <nav class="hmGcieTabs" role="tablist" aria-label="GCIE tools">
+      <button type="button" id="gcieTab-inference" class="active" role="tab" aria-selected="true" aria-controls="gcieView-inference" data-gcie-view="inference">Inference</button>
+      <button type="button" id="gcieTab-explorer" role="tab" aria-selected="false" aria-controls="gcieView-explorer" data-gcie-view="explorer">Community Explorer</button>
+      <button type="button" id="gcieTab-map" role="tab" aria-selected="false" aria-controls="gcieView-map" data-gcie-view="map">Community Map</button>
+      <button type="button" id="gcieTab-profile" role="tab" aria-selected="false" aria-controls="gcieView-profile" data-gcie-view="profile">Profiles</button>
+      <button type="button" id="gcieTab-connections" role="tab" aria-selected="false" aria-controls="gcieView-connections" data-gcie-view="connections">Connections</button>
+      <button type="button" id="gcieTab-reference" role="tab" aria-selected="false" aria-controls="gcieView-reference" data-gcie-view="reference">Reference Lab</button>
+      <button type="button" id="gcieTab-chronos" role="tab" aria-selected="false" aria-controls="gcieView-chronos" data-gcie-view="chronos">CHRONOS</button>
+    </nav>
+    <div class="hmGcieView active" id="gcieView-inference" role="tabpanel" aria-labelledby="gcieTab-inference" tabindex="0">
+    <div class="hmGcieGrid">
+      <section class="hmGcieStep"><span class="hmGcieStepNo" aria-hidden="true">01</span><div><h3>Active sample</h3><p>DNA data already loaded in this session</p></div><div id="gcieDnaStatus" class="hmGcieFileStatus">Waiting for an analyzed sample</div></section>
+      <section class="hmGcieStep"><span class="hmGcieStepNo" aria-hidden="true">02</span><div><h3>Reference panel</h3><p>HelixMap panel · GRCh37</p></div><div id="gcieRefStatus" class="hmGcieFileStatus">Checking the loaded panel…</div></section>
+    </div>
+    <section class="hmGcieResults" id="gcieResults" hidden aria-live="polite"></section>
+    <details class="hmGcieMethod"><summary>How this preview works</summary><p>For each measured population, the engine compares your observed allele dosage with the expected dosage from the panel frequency across SNPs shared with the current HelixMap analysis. It ranks mean absolute distance and reports measured marker overlap. This baseline is not a validated classifier; it does not report calibrated confidence or ancestry percentages. Very close populations may not be distinguishable. The current 20-SNP minimum is an engineering placeholder that needs validation.</p></details>
+    </div>
+    <div class="hmGcieView" id="gcieView-explorer" role="tabpanel" aria-labelledby="gcieTab-explorer" tabindex="0" hidden>
+      <div class="hmGcieSectionHead"><div><h3>Explore reference communities</h3><p>Browse the populations currently described in HelixMap's reference metadata.</p></div><span id="gcieCatalogCount" class="hmGcieBadge">Loading catalogue</span></div>
+      <div class="hmGcieFilters"><label><span id="gcieSearchLabel">Search</span><input id="gcieSearch" type="search" placeholder="Name or code…" autocomplete="off"></label><label><span id="gcieRegionLabel">Region</span><select id="gcieRegionFilter"><option value="">All regions</option></select></label><label><span id="gcieStatusLabel">Reference status</span><select id="gcieStatusFilter"><option value="">All statuses</option><option value="measured">Measured frequencies</option><option value="estimated">Estimated / mixed only</option><option value="missing">No usable frequencies</option></select></label></div>
+      <div class="hmGcieExploreGrid"><div id="gcieCommunityList" class="hmGcieCommunityList"></div><div id="gcieExploreDetail" class="hmGcieInlineDetail"><h3>Select a community</h3><p>Open a profile to see its region, reference coverage and data-quality notes.</p></div></div>
+    </div>
+    <div class="hmGcieView" id="gcieView-map" role="tabpanel" aria-labelledby="gcieTab-map" tabindex="0" hidden>
+      <div class="hmGcieSectionHead"><div><h3>Geographic reference coverage</h3><p>Broad region tags available in the current reference catalogue.</p></div></div>
+      <div class="hmGcieMapNotice"><b>Map data is still needed</b><p>The loaded panel does not include documented sampling coordinates or geographic boundary files. GCIE will not invent sample locations or draw inferred borders. Use the region index below to explore current reference coverage.</p></div>
+      <div id="gcieRegionAtlas" class="hmGcieRegionAtlas"></div>
+      <details class="hmGcieMethod"><summary>Layers planned for this map</summary><p>Ethno-regional areas need cited boundary sources; sample markers need documented, privacy-safe collection localities; ancient references need a dated layer. The present catalogue does not include these fields.</p></details>
+    </div>
+    <div class="hmGcieView" id="gcieView-profile" role="tabpanel" aria-labelledby="gcieTab-profile" tabindex="0" hidden>
+      <div id="gcieProfileDetail" class="hmGcieProfileEmpty"><h3>Community profiles</h3><p>Select a community in the Explorer or in your inference results to see its profile here.</p></div>
+    </div>
+    <div class="hmGcieView" id="gcieView-connections" role="tabpanel" aria-labelledby="gcieTab-connections" tabindex="0" hidden>
+      <div class="hmGcieSectionHead"><div><h3>Genetic connections</h3><p>Compare measured population frequency profiles from the shared HelixMap reference panel.</p></div></div>
+      <div class="hmGcieConnectionControls"><label><span id="gcieConnectionLabel">Population</span><select id="gcieConnectionSelect"><option value="">Choose a population…</option></select></label><button type="button" class="btn" id="gcieConnectionsRun" disabled>Find closest references</button></div>
+      <div class="hmGcieMapNotice"><b>What a connection means</b><p>These are genetic frequency similarities only. Geographic proximity and historical relationships are not inferred from this score and require separate sourced data.</p></div>
+      <div id="gcieConnectionsResult" class="hmGcieConnectionsResult"></div>
+    </div>
+    <div class="hmGcieView" id="gcieView-reference" role="tabpanel" aria-labelledby="gcieTab-reference" tabindex="0" hidden>
+      <div class="hmGcieSectionHead"><div><h3>Reference Lab</h3><p>Окреме робоче місце для довідкових наборів GCIE у складі лабораторії HelixMap.</p></div><span class="hmGcieBadge">LOCAL · RESEARCH</span></div>
+      <div class="hmGcieSourceGrid">
+        <section class="hmGcieSourceCard hmGcieSourceCardAadr">
+          <div class="hmGcieSourceTop"><span class="hmGcieSourceIcon">A</span><span class="hmGcieStatus missing" id="gcieAadrStatus">Метадані не завантажено</span></div>
+          <h4>Allen Ancient DNA Resource</h4>
+          <p>Імпортуй файл метаданих <code>.anno</code>, щоб переглянути давні зразки, місцевості, датування та координати, якщо вони вказані в джерелі.</p>
+          <label class="hmGcieFile"><span>Вибрати AADR .anno</span><input type="file" id="gcieAadrFile" accept=".anno,.txt,text/plain"></label>
+          <small id="gcieAadrSummary" class="hmGcieSourceSummary">Файл обробляється лише в цій сесії та не надсилається мережею.</small>
+          <div class="hmGcieSourceLinks"><a href="https://reich.hms.harvard.edu/allen-ancient-dna-resource-aadr-downloadable-genotypes-present-day-and-ancient-dna-data" target="_blank" rel="noopener noreferrer">AADR downloads ↗</a><a href="https://www.nature.com/articles/s41597-024-03031-7" target="_blank" rel="noopener noreferrer">Scientific Data ↗</a></div>
+        </section>
+        <section class="hmGcieSourceCard hmGcieSourceCardG25">
+          <div class="hmGcieSourceTop"><span class="hmGcieSourceIcon">25</span><span class="hmGcieStatus estimated">Окремий формат</span></div>
+          <h4>Global25 · PCA reference space</h4>
+          <p>G25 — координати у просторі 25 компонент PCA для порівняння популяцій. Це не географічні координати; для проєкції ДНК потрібна сумісна PCA-модель.</p>
+          <div class="hmGcieSourceMeta"><b>Статус</b><span>Локальна панель HARMONY</span><b>Використання</b><span>Порівняння популяційних середніх</span></div>
+          <button type="button" class="btn hmHarmonyAction" onclick="helixNavigate('harmony')">HARMONY →</button>
+          <div class="hmGcieSourceLinks"><a href="https://eurogenes.blogspot.com/2019/07/getting-most-out-of-global25_12.html?m=0" target="_blank" rel="noopener noreferrer">Global25 background ↗</a></div>
+        </section>
+      </div>
+      <div id="gciePanelManifest" class="hmGciePanelManifest"></div>
+      <div class="hmGcieMapNotice"><b>Методи залишаються окремими</b><p>GCIE не змішує відстані PCA з генотипними або частотними оцінками AADR чи панелі HelixMap. Давні зразки дають історичний контекст і не є прямими замінниками сучасних спільнот.</p></div>
+      <div class="hmGcieSectionHead hmGcieAadrResultsHead"><div><h3>AADR metadata catalogue</h3><p>Після імпорту показуємо лише поля, прочитані з локального файлу.</p></div><label class="hmGcieAadrSearchLabel"><span>Фільтр</span><input id="gcieAadrSearch" type="search" placeholder="Зразок, група, місце…" autocomplete="off" disabled></label></div>
+      <section class="hmGcieAadrMapCard"><div class="hmGcieSectionHead"><div><h4>Мапа місць зразків</h4><p>Точки показують координати з `.anno`; це не межі давніх спільнот.</p></div><span id="gcieAadrMapCount" class="hmGcieBadge">—</span></div><div id="gcieAadrMap" class="hmGcieAadrMap"><div class="hmGcieEmpty">Завантаж метадані з координатами, щоб побачити точки.</div></div></section>
+      <section class="hmGcieAadrTimelineCard"><div class="hmGcieSectionHead"><div><h4>Часова шкала</h4><p>Фільтрує зразки за датуванням, прочитаним із файлу.</p></div><span id="gcieAadrTimelineLabel" class="hmGcieBadge">Усі періоди</span></div><input id="gcieAadrTimeline" type="range" min="0" max="100" value="100" disabled><div id="gcieAadrTimelineTrack" class="hmGcieAadrTimelineTrack"></div></section>
+      <div id="gcieAadrNotice" class="hmGcieEmpty">Завантаж .anno-файл з офіційного набору AADR, щоб почати перегляд його метаданих.</div>
+      <div id="gcieAadrTable" class="hmGcieTableWrap" hidden></div>
+      <p class="hmGcieFootnote">Перед будь-яким поширенням даних потрібно перевірити умови конкретної версії AADR та першоджерела досліджень. Імпорт метаданих сам по собі не додає генотипи до аналізу зразка.</p>
+    </div>
+    <div class="hmGcieView" id="gcieView-chronos" role="tabpanel" aria-labelledby="gcieTab-chronos" tabindex="0" hidden>
+      <div class="hmGcieSectionHead"><div><h3>CHRONOS · перевірка моделей на симуляціях</h3><p>Чи допомагають історичні референси оцінювати суміш популяцій і передбачати частоти алелів у відкладених геномних ділянках?</p></div><span class="hmGcieBadge">ПІЛОТ · EXP-003B</span></div>
+      <section class="hmGcieSourceCard hmChronosRunner" aria-labelledby="chronosRunnerTitle">
+        <div class="hmGcieSectionHead"><div><h3 id="chronosRunnerTitle">Запустити CHRONOS локально</h3><p>Симуляція працює на цьому комп’ютері. ДНК користувача не потрібна й не використовується.</p></div><span class="hmGcieBadge" id="chronosEngineBadge">RUNNER · PREVIEW</span></div>
+        <div class="hmChronosControls">
+          <label><span>Режим</span><select id="chronosRunMode"><option value="pilot">Пілот · 1 реплікація 30/70</option><option value="full">Повний прогін · 30 реплікацій</option></select></label>
+          <button type="button" class="auditBtn" id="chronosChooseOutput">Обрати папку результатів</button>
+          <button type="button" class="btn" id="chronosRun" disabled>Запустити</button>
+          <button type="button" class="auditBtn" id="chronosCancel" disabled>Зупинити</button>
+        </div>
+        <label class="hmChronosSaveTrees"><input type="checkbox" id="chronosSaveTrees" checked><span>Зберегти також 30 `.trees` файлів у повному прогоні</span></label>
+        <div class="hmChronosProgress" id="chronosProgress" hidden><div class="hmChronosProgressTrack"><div id="chronosProgressFill"></div></div><span id="chronosProgressLabel"></span></div>
+        <div id="chronosStatus" class="hmGcieEmpty" aria-live="polite">Обери папку для CSV і натисни «Запустити». Повний прогін займає близько 8 секунд на середовищі, де його тестували; час на цьому комп’ютері може відрізнятися.</div>
+        <div id="chronosRunSummary" class="hmGcieTableWrap" hidden></div>
+        <details class="hmGcieMethod"><summary>Що запускається</summary><p>msprime 1.4.5, tskit 1.0.4; 2 Mb; 15 диплоїдних людей на кожну групу й час вибірки; сучасні та історичні референси; сценарії 30/70, 50/50, 80/20; 17 навчальних, 15 буферних і 8 тестових блоків; 10 парних реплікацій на сценарій. Alpha не обрізається до [0,1]. Результат позначається як реконструйований експеримент. Для запуску потрібен встановлений CHRONOS engine.</p></details>
+      </section>
+      <div class="hmGcieMapNotice"><b>Поточний висновок</b><p>У цьому симуляційному дизайні історичні референси показали нижчу середню похибку прогнозу на відкладених блоках. Це попередній результат, не підтвердження для реальних популяцій і не оцінка походження користувача.</p></div>
+      <div class="hmGcieSectionHead"><div><h3>Результати відкладеного прогнозу</h3><p>ΔRMSE = історичні мінус сучасні референси; від’ємне значення означає меншу похибку історичної моделі.</p></div></div>
+      <div class="hmGcieTableWrap"><table class="hmGcieTable"><thead><tr><th>Сценарій A/B</th><th>ΔRMSE</th><th>Перемоги історичних</th><th>95% bootstrap інтервал</th></tr></thead><tbody>
+        <tr><td>30/70</td><td>−0.002946</td><td>5 / 10</td><td>[−0.009992, +0.004412]</td></tr>
+        <tr><td>50/50</td><td>−0.012675</td><td>9 / 10</td><td>[−0.020383, −0.005107]</td></tr>
+        <tr><td>80/20</td><td>−0.013554</td><td>6 / 10</td><td>[−0.028184, +0.000628]</td></tr>
+        <tr><td>Загалом, рівна вага сценаріїв</td><td>−0.009725</td><td>—</td><td>[−0.015659, −0.003689]</td></tr>
+      </tbody></table></div>
+      <div class="hmGcieSectionHead"><div><h3>EXP-003B.4 · буферна перевірка</h3><p>Новий реконструйований прогін: 30 парних реплікацій, по 10 на сценарій; 17 train, 15 buffer і 8 test блоків. ΔRMSE = історичні мінус сучасні референси.</p></div><span class="hmGcieBadge">ЗАПУЩЕНО · RECONSTRUCTED</span></div>
+      <div class="hmGcieTableWrap"><table class="hmGcieTable"><thead><tr><th>Сценарій A/B</th><th>Середня ΔRMSE</th><th>Bootstrap 95% інтервал</th><th>Перемоги історичних</th></tr></thead><tbody>
+        <tr><td>30/70</td><td>−0.013338</td><td>[−0.024274, −0.002557]</td><td>7 / 10</td></tr>
+        <tr><td>50/50</td><td>−0.016202</td><td>[−0.023041, −0.008670]</td><td>9 / 10</td></tr>
+        <tr><td>80/20</td><td>−0.006306</td><td>[−0.017281, +0.004845]</td><td>7 / 10</td></tr>
+        <tr><td>Загалом, рівна вага сценаріїв</td><td>−0.011949</td><td>[−0.017727, −0.006233]</td><td>—</td></tr>
+      </tbody></table></div>
+      <div class="hmGcieMapNotice"><b>Як читати цей результат</b><p>Загальний інтервал нижче нуля, а в 30/70 і 50/50 історична модель мала нижчу середню похибку. Для 80/20 інтервал містить нуль. В одному з 30 прогонів оцінка alpha сучасної моделі вийшла за межі [0,1]; її не обрізали, як і передбачає протокол. Це підтримує подальшу перевірку в цій симуляції, але не доводить перевагу для реальних популяцій.</p></div>
+      <div class="hmGcieGrid">
+        <section class="hmGcieStep"><span class="hmGcieStepNo">01</span><div><h3>Поточний статус</h3><p>EXP-003B.4 завершено як новий реконструйований прогін. Збережи replicate CSV і summary з Colab разом із ноутбуком та маніфестом запуску.</p></div></section>
+        <section class="hmGcieStep"><span class="hmGcieStepNo">02</span><div><h3>Обмеження</h3><p>Одна спрощена демографічна модель і 10 реплік на сценарій. Буфер зменшує близьке зчеплення, але не гарантує незалежність блоків.</p></div></section>
+        <section class="hmGcieStep"><span class="hmGcieStepNo">03</span><div><h3>Наступний крок</h3><p>Зберегти всі сирі результати, а потім розширити реплікації та перевірити чутливість до розміру буфера й демографічних параметрів.</p></div></section>
+      </div>
+      <details class="hmGcieMethod"><summary>Метод і походження результатів</summary><p>Результати введені з нового запуску в Colab 9 грудня 2026 року за реконструйованим ноутбуком CHRONOS-EXP-003B.4. Це не оригінальний історичний запуск. Від’ємна ΔRMSE означає меншу похибку історичних референсів. Bootstrap парний усередині сценаріїв із рівною вагою сценаріїв загалом. Потрібні збережені CSV, точні версії середовища й повторна перевірка результатів перед ширшими висновками.</p></details>
+    </div>
+  </div>
+</div>
+
+
+<!-- ===== HARMONY research workspace ===== -->
+<div class="uxPanel hmInlineStyle2" id="uxPanel-harmony">
+  <div class="card hmHarmonyPage">
+    <header class="hmHarmonyHero">
+      <div>
+        <span class="hmHarmonyEyebrow">HELIXMAP · ДОСЛІДНИЦЬКА ПРОГРАМА</span>
+        <h2>HARMONY</h2>
+        <p class="hmHarmonyLead">Перевірка того, чи можуть різні генетичні сигнали узгоджено пояснюватися однією або кількома демографічними історіями.</p>
+      </div>
+      <span class="hmHarmonyStatus">ПРОТОТИП · ДОСЛІДНИЦЬКИЙ РЕЖИМ</span>
+    </header>
+
+    <div class="hmHarmonyNotice" role="note">
+      Дослідницький режим. Пошук сусідів Global25 доступний нижче. Аналіз LD, ROH та узгодження демографічних моделей ще розробляються.
+    </div>
+
+    <section class="hmHarmonySection hmHarmonySimulator" aria-labelledby="harmonyG25Title">
+      <div class="hmHarmonySectionHead"><div><h3 id="harmonyG25Title">Population Discovery Waves · Global25</h3><p>Порівняй популяційні середні у просторі PCA та перевір чутливість до метрики й вилучення референсів.</p></div><span class="hmHarmonyModuleState">ДОСЛІДНИЦИЙ РЕЖИМ</span></div>
+      <div class="hmG25Controls">
+        <label><span data-g25="target">Цільова популяція</span><select id="harmonyG25Target"></select></label>
+        <label><span data-g25="metric">Відстань</span><select id="harmonyG25Metric"><option value="euclidean">Euclidean</option><option value="manhattan">Manhattan</option></select></label>
+        <label><span data-g25="count">Кількість сусідів</span><select id="harmonyG25Count"><option>5</option><option>10</option><option selected>20</option><option>50</option></select></label>
+        <label><span data-g25="exclude">Вилучити референси за префіксом</span><input id="harmonyG25Exclude" placeholder="Напр. Ukrainian_" autocomplete="off"></label>
+      </div>
+      <button type="button" class="btn hmHarmonyAction" id="harmonyG25Run" data-g25="run">Порівняти референси</button>
+      <p class="hmG25Meta" id="harmonyG25Meta" aria-live="polite"></p>
+      <div id="harmonyG25Result" aria-live="polite"></div>
+      <p class="hmG25Meta" data-g25="limit">Відстані описують схожість координат сучасних популяційних середніх. Історичні хвилі, частки походження та особисте походження цим методом не визначаються.</p>
+      <details class="hmHarmonySection">
+        <summary>EXP-PD-002 · <span data-g25="audit">Аудит назв референсів</span></summary>
+        <p class="hmG25Meta" data-g25="auditLimit">Теги визначаються за частинами назв між підкресленнями. Вони потребують перевірки за джерелами.</p>
+        <div id="harmonyG25AuditResult" aria-live="polite"></div>
+      </details>
+    </section>
+
+    <section class="hmHarmonySection" aria-labelledby="harmonyArchitectureTitle">
+      <div class="hmHarmonySectionHead">
+        <div><h3 id="harmonyArchitectureTitle">Архітектура HARMONY</h3><p>Кожен шар має зберігати власний результат, якість і невизначеність.</p></div>
+      </div>
+      <div class="hmHarmonyGrid">
+        <article class="hmHarmonyModule">
+          <span class="hmHarmonyModuleTag">HARMONY CORE</span><h4>Генетичні сигнали</h4>
+          <p>LD, ROH, популяційні статистики та admixture — окремі вимірювання зі своїми параметрами.</p>
+          <span class="hmHarmonyModuleState">ЗАПЛАНОВАНО</span>
+        </article>
+        <article class="hmHarmonyModule">
+          <span class="hmHarmonyModuleTag">CONSISTENCY ENGINE</span><h4>Узгодженість і суперечності</h4>
+          <p>Порівняння спільних прогнозів моделей; суперечності та невизначеність залишаються видимими.</p>
+          <span class="hmHarmonyModuleState">ПРОЄКТУЄТЬСЯ</span>
+        </article>
+        <article class="hmHarmonyModule">
+          <span class="hmHarmonyModuleTag">DEMOGRAPHIC INFERENCE</span><h4>Кандидатні історії</h4>
+          <p>Порівняння можливих змін чисельності, поділів, міграції та admixture.</p>
+          <span class="hmHarmonyModuleState">ЗАПЛАНОВАНО</span>
+        </article>
+        <article class="hmHarmonyModule">
+          <span class="hmHarmonyModuleTag">OPTIONAL MODULE</span><h4>Population Discovery Waves</h4>
+          <p>Пошук структур і хвиль як джерело гіпотез для подальшої перевірки.</p>
+          <span class="hmHarmonyModuleState">ПРОТОТИП G25</span>
+        </article>
+      </div>
+    </section>
+
+    <section class="hmHarmonySection hmHarmonySimulator" aria-labelledby="harmonySychTitle">
+      <div class="hmHarmonySectionHead">
+        <div><h3 id="harmonySychTitle">SYCHRONOS · симуляції та ground truth</h3><p>Генерує контрольовані історії, щоб перевіряти, що HARMONY відновлює їх на відкладених симуляціях.</p></div>
+        <span class="hmHarmonyModuleState" id="harmonySychState">CHRONOS ПІЛОТ ДОСТУПНИЙ</span>
+      </div>
+      <button type="button" class="btn hmHarmonyAction" id="harmonyChronosOpen" data-harmony-open-chronos>Відкрити симулятор CHRONOS →</button>
+    </section>
+
+    <section class="hmHarmonySection" aria-labelledby="harmonyFirstExperimentTitle">
+      <div class="hmHarmonySectionHead">
+        <div><h3 id="harmonyFirstExperimentTitle">Перший експеримент · HARMONY-SYN-001</h3><p>Перевірити відновлення моделі, калібрування невизначеності та виявлення конфліктних або не представлених історій.</p></div>
+      </div>
+      <ol class="hmHarmonySteps">
+        <li>SYCHRONOS задає демографічну історію та зберігає ground truth.</li>
+        <li>HARMONY обчислює заздалегідь визначені зведення генетичних сигналів.</li>
+        <li>Consistency Engine порівнює їхній спільний розподіл під кандидатними історіями.</li>
+        <li>Звіт показує відновлення, конфлікти, невизначеність і випадки, коли висновок невизначений.</li>
+      </ol>
+    </section>
+  </div>
+</div>
 
 <!-- ===== Full World Map (large dedicated section; Overview compact map stays) ===== -->
 <div class="uxPanel hmInlineStyle2" id="uxPanel-worldmap">
   <div class="card hmWorldFullCard">
-    <div class="hmOvCardHead hmInlineStyle37">
+    <div class="hmOvCardHead hmSectionHero hmInlineStyle37">
       <h2 class="hmInlineStyle98" data-i18n="mapTitle">Genetic signal map</h2>
       <span class="hmOvSub" data-i18n="mapDesc">Country shading summarizes mapped reference populations. Diaspora dots mark approximate reference-group centers, not exact distribution boundaries.</span>
     </div>
@@ -1544,14 +1781,21 @@
       </span>
       <span class="note hmInlineStyle27" id="hmWorldMapFullNote" data-i18n="mapNote">Click a country or marker to see details.</span>
     </div>
-    <div id="hmWorldMapFullLegend" class="hmWorldLegend hmInlineStyle28"></div>
     <div class="hmWorldFullLayout">
       <div class="hmInlineStyle106">
+        <div class="hm008MapCanvas">
         <div id="hmWorldMapFullSvg"></div>
+        <div id="hmWorldMapFullLegend" class="hmWorldLegend hmInlineStyle28"></div>
+        </div>
         <div id="hmWorldMapFullTooltip" class="hmWorldTooltip hmInlineStyle28"></div>
         <p class="note hmInlineStyle42" id="hmWorldMapFullHint" data-i18n="mapHint">Country shading and reference-group markers summarize the model; this is not a genealogy map.</p>
+        <div class="hm008MapLower">
+          <div id="hmMapTopContributions" class="hm008Only hm008Panel"></div>
+          <section id="hm008MapLayers" class="hm008Only hm008Panel"><h3 class="hm008Heading" data-hm008-uk="Шари карти">Map layers</h3><div id="hm008LayerSlot"></div><label class="hm008Note" for="hm008MapPalette" data-hm008-uk="Палітра карти">Map palette</label><select id="hm008MapPalette" class="hm008Search"></select><p class="hm008Note" data-hm008-uk="Заливка країн і точки референсів — різні способи показу тих самих результатів моделі.">Country shading and reference markers are separate views of the model results.</p></section>
+        </div>
       </div>
       <div>
+        <div id="hmMapComposition" class="hm008Only hm008Panel"></div>
         <div id="hmWorldMapFullDetail" class="hmWorldDetail hmInlineStyle107">
           <b data-i18n="mapDetails">Details</b>
           <div class="note hmInlineStyle102" data-i18n="mapDetailsHint">Select a country or marker to see its breakdown.</div>
@@ -1596,104 +1840,140 @@
 
 <!-- ===== Settings ===== -->
 <div class="uxPanel hmInlineStyle2" id="uxPanel-settings">
-  <div class="card">
-    <h2 class="hmInlineStyle45">Settings</h2>
-    <p class="note hmInlineStyle112">Preferences are stored only in this browser (localStorage).</p>
+  <div class="card hmSettingsWorkspace">
+    <header class="hmSettingsHero">
+      <div class="hmSettingsEyebrow">HELIXMAP · CONTROL CENTER</div>
+      <h2 class="hmInlineStyle45">Settings</h2>
+      <p data-hm-uk="Налаштуй робочий простір. Параметри зберігаються локально на цьому пристрої." class="note">Configure your workspace. Preferences are stored locally on this device.</p>
+    </header>
+    <div class="hmSettingsSearchBar">
+      <label for="hmSettingsSearch"><span data-hm-uk="Знайти налаштування">Find a setting</span></label>
+      <input type="search" id="hmSettingsSearch" autocomplete="off" placeholder="Search settings…">
+      <button type="button" class="auditBtn" id="hmSettingsSearchClear"><span data-hm-uk="Очистити">Clear</span></button>
+    </div>
+    <p class="note" id="hmSettingsNoResults" role="status" hidden><span data-hm-uk="Немає відповідних налаштувань.">No matching settings.</span></p>
+    <div class="hmSettingsGrid">
+    <section class="hmSettingsGroup" aria-labelledby="hmSettingsGroup1">
+      <header class="hmSettingsGroupHead"><span class="hmSettingsNumber" aria-hidden="true">01</span><div><h3 data-hm-uk="Оформлення" id="hmSettingsGroup1">Appearance</h3><p data-hm-uk="Тема, стиль робочого простору й доступність.">Theme, workspace style and accessibility.</p></div></header>
+    <div class="hmSettingsRow" id="hmAppearanceRow">
+      <div><b id="hmAppearanceTitle">Interface style</b><span id="hmAppearanceDescription">Choose your workspace design</span></div>
+      <div class="hmAppearanceChoices" role="group" aria-labelledby="hmAppearanceTitle">
+        <button type="button" data-hm-appearance="scientific" aria-pressed="false">Scientific</button>
+        <button type="button" data-hm-appearance="classic" aria-pressed="false">Classic</button>
+      </div>
+    </div>
 
     <div class="hmSettingsRow">
       <div>
-        <b>Language</b>
-        <span>Interface language</span>
+        <b data-hm-uk="Тема">Theme</b>
+        <span data-hm-uk="Світла або темна тема">Light or dark appearance</span>
       </div>
       <div class="langToggle" role="group">
-        <button type="button" class="langBtn" data-lang="uk" onclick="document.getElementById('langBtnUk')&&document.getElementById('langBtnUk').click()">UA</button>
-        <button type="button" class="langBtn" data-lang="en" onclick="document.getElementById('langBtnEn')&&document.getElementById('langBtnEn').click()">EN</button>
+        <button type="button" class="langBtn" data-hm-mirror="themeBtnLight" onclick="document.getElementById('themeBtnLight')&&document.getElementById('themeBtnLight').click()" data-hm-uk="Світла">Light</button>
+        <button type="button" class="langBtn" data-hm-mirror="themeBtnDark" onclick="document.getElementById('themeBtnDark')&&document.getElementById('themeBtnDark').click()" data-hm-uk="Темна">Dark</button>
       </div>
     </div>
 
     <div class="hmSettingsRow">
       <div>
-        <b>Theme</b>
-        <span>Light or dark appearance</span>
-      </div>
-      <div class="langToggle" role="group">
-        <button type="button" class="langBtn" onclick="document.getElementById('themeBtnLight')&&document.getElementById('themeBtnLight').click()">Light</button>
-        <button type="button" class="langBtn" onclick="document.getElementById('themeBtnDark')&&document.getElementById('themeBtnDark').click()">Dark</button>
-      </div>
-    </div>
-
-    <div class="hmSettingsRow">
-      <div>
-        <b>UI mode</b>
-        <span>Simple results vs full Lab tools</span>
-      </div>
-      <div class="modeToggle" role="group">
-        <button type="button" class="modeBtn" onclick="document.getElementById('modeBtnSimple')&&document.getElementById('modeBtnSimple').click()">Simple</button>
-        <button type="button" class="modeBtn" onclick="document.getElementById('modeBtnPro')&&document.getElementById('modeBtnPro').click()">Pro</button>
-      </div>
-    </div>
-
-    <div class="hmSettingsRow">
-      <div>
-        <b>UI density</b>
-        <span>Compact tightens spacing to fit more on screen</span>
+        <b data-hm-uk="Щільність інтерфейсу">UI density</b>
+        <span data-hm-uk="Компактний режим зменшує відступи">Compact tightens spacing to fit more on screen</span>
       </div>
       <div class="langToggle" role="group" id="hmDensityToggle">
-        <button type="button" class="langBtn" data-density="comfortable">Comfortable</button>
-        <button type="button" class="langBtn" data-density="compact">Compact</button>
+        <button type="button" class="langBtn" data-density="comfortable" data-hm-uk="Звичайна">Comfortable</button>
+        <button type="button" class="langBtn" data-density="compact" data-hm-uk="Компактна">Compact</button>
+      </div>
+    </div>
+
+    <div class="hmSettingsRow"><div><b data-hm-uk="Розмір тексту" id="hm-text-label">Text size</b><span data-hm-uk="Збільшує масштабований текст (не фіксовані підписи графіків).">Enlarge scalable interface text (not fixed-size plot labels).</span></div>
+      <div class="hmAppearanceChoices" role="group" aria-labelledby="hm-text-label"><button data-hm-uk="Звичайний" type="button" data-hm-pref="text" data-value="normal" aria-pressed="false">Standard</button><button data-hm-uk="Великий" type="button" data-hm-pref="text" data-value="large" aria-pressed="false">Large</button></div></div>
+
+    <div class="hmSettingsRow"><div><b data-hm-uk="Декоративна анімація" id="hm-motion-label">Decorative motion</b><span data-hm-uk="Зменшує ефекти панелей і графіків; індикатори прогресу залишаються.">Reduce panel and chart effects; progress indicators remain.</span></div>
+      <div class="hmAppearanceChoices" role="group" aria-labelledby="hm-motion-label"><button data-hm-uk="Системна" type="button" data-hm-pref="motion" data-value="system" aria-pressed="false">System</button><button data-hm-uk="Зменшена" type="button" data-hm-pref="motion" data-value="reduced" aria-pressed="false">Reduced</button></div></div>
+
+    <div class="hmSettingsRow"><div><b data-hm-uk="Скинути оформлення">Reset appearance</b><span data-hm-uk="Науковий стиль, світла тема, звичайні відступи й текст, системна анімація. Інші параметри та ДНК зберігаються.">Scientific, light, comfortable, standard text and system motion. Other preferences and DNA are kept.</span></div><button class="auditBtn" type="button" id="hmResetAppearance"><span data-hm-uk="Скинути оформлення">Reset appearance</span></button></div>
+    </section>
+    <section class="hmSettingsGroup" aria-labelledby="hmSettingsGroup2">
+      <header class="hmSettingsGroupHead"><span class="hmSettingsNumber" aria-hidden="true">02</span><div><h3 data-hm-uk="Робочий простір" id="hmSettingsGroup2">Workspace</h3><p data-hm-uk="Мова та доступні інструменти.">Language and available tools.</p></div></header>
+    <div class="hmSettingsRow">
+      <div>
+        <b data-hm-uk="Мова">Language</b>
+        <span data-hm-uk="Мова інтерфейсу">Interface language</span>
+      </div>
+      <div class="langToggle" role="group">
+        <button type="button" class="langBtn" data-lang="uk" data-hm-mirror="langBtnUk" onclick="document.getElementById('langBtnUk')&&document.getElementById('langBtnUk').click()">UA</button>
+        <button type="button" class="langBtn" data-lang="en" data-hm-mirror="langBtnEn" onclick="document.getElementById('langBtnEn')&&document.getElementById('langBtnEn').click()">EN</button>
       </div>
     </div>
 
     <div class="hmSettingsRow">
       <div>
-        <b>Map color theme</b>
-        <span>Palette for the Ancestry Map (schematic + world view)</span>
+        <b data-hm-uk="Режим інтерфейсу">UI mode</b>
+        <span data-hm-uk="Прості результати або повний набір інструментів Lab">Simple results vs full Lab tools</span>
       </div>
-      <select id="hmMapThemeSelect" class="hmSelect">
-        <option value="classic">Classic (multicolor)</option>
-        <option value="blue">Blue</option>
-        <option value="purple">Purple</option>
-        <option value="heat">Heat</option>
+      <div class="modeToggle" role="group">
+        <button type="button" class="modeBtn" data-hm-mirror="modeBtnSimple" onclick="document.getElementById('modeBtnSimple')&&document.getElementById('modeBtnSimple').click()" data-hm-uk="Простий">Simple</button>
+        <button type="button" class="modeBtn" data-hm-mirror="modeBtnPro" onclick="document.getElementById('modeBtnPro')&&document.getElementById('modeBtnPro').click()">Pro</button>
+      </div>
+    </div>
+    </section>
+    <section class="hmSettingsGroup" aria-labelledby="hmSettingsGroup3">
+      <header class="hmSettingsGroupHead"><span class="hmSettingsNumber" aria-hidden="true">03</span><div><h3 data-hm-uk="Карта та результати" id="hmSettingsGroup3">Map &amp; results</h3><p data-hm-uk="Відображення наявних генетичних оцінок.">Presentation of existing genetic estimates.</p></div></header>
+    <div class="hmSettingsRow">
+      <div>
+        <b id="hmMapThemeSelectLabel" data-hm-uk="Палітра карти">Map color theme</b>
+        <span data-hm-uk="Палітра схематичної та географічної карти">Palette for the Ancestry Map (schematic + world view)</span>
+      </div>
+      <select id="hmMapThemeSelect" aria-labelledby="hmMapThemeSelectLabel" class="hmSelect">
+        <option value="classic" data-hm-uk="Класична (багатоколірна)">Classic (multicolor)</option>
+        <option value="blue" data-hm-uk="Синя">Blue</option>
+        <option value="purple" data-hm-uk="Фіолетова">Purple</option>
+        <option value="heat" data-hm-uk="Теплова">Heat</option>
       </select>
     </div>
 
     <div class="hmSettingsRow">
       <div>
-        <b>Sensitivity threshold</b>
-        <span>Hide populations / countries below this % on the map and ethnicity list</span>
+        <b id="hmMinPctInputLabel" data-hm-uk="Поріг відображення">Sensitivity threshold</b>
+        <span data-hm-uk="Приховує слабкі сигнали на карті та у списку походження; не змінює розрахунки">Display threshold for map and ethnicity list; does not change calculations.</span>
       </div>
       <div class="hmInlineStyle113">
-        <input type="number" id="hmMinPctInput" min="0" max="10" step="0.1" class="hmSelect hmInlineStyle114">
+        <input type="number" id="hmMinPctInput" aria-labelledby="hmMinPctInputLabel" min="0" max="10" step="0.1" class="hmSelect hmInlineStyle114">
         <span class="note hmInlineStyle30">%</span>
       </div>
     </div>
 
     <div class="hmSettingsRow">
       <div>
-        <b>Export data format</b>
-        <span>Format used when exporting your raw ancestry results</span>
+        <b id="hmExportFmtSelectLabel" data-hm-uk="Формат експорту">Export data format</b>
+        <span data-hm-uk="Формат експорту оцінених результатів походження (не сирого файлу ДНК)">Export estimated ancestry results, not the raw DNA file.</span>
       </div>
       <div class="hmInlineStyle115">
-        <select id="hmExportFmtSelect" class="hmSelect">
+        <select id="hmExportFmtSelect" aria-labelledby="hmExportFmtSelectLabel" class="hmSelect">
           <option value="json">JSON</option>
           <option value="csv">CSV</option>
         </select>
-        <button type="button" class="auditBtn" id="hmExportDataBtn">↓ Export</button>
+        <button type="button" class="auditBtn" id="hmExportDataBtn" data-hm-uk="↓ Експорт">↓ Export</button>
       </div>
     </div>
+    </section>
+    <section class="hmSettingsGroup" aria-labelledby="hmSettingsGroup4">
+      <header class="hmSettingsGroupHead"><span class="hmSettingsNumber" aria-hidden="true">04</span><div><h3 data-hm-uk="Локальні дані" id="hmSettingsGroup4">Local data</h3><p data-hm-uk="Керування наявним кешем ДНК.">Manage the existing DNA cache.</p></div></header>
+    <div class="hmSettingsRow"><div><b data-hm-uk="Автозбереження ДНК" id="hmAutoLabel">Auto-save DNA kit</b><span data-hm-uk="Керує майбутнім автозбереженням. Вимкнення не видаляє наявний кеш.">Controls future automatic cache saves. Turning it off does not delete the existing cache.</span></div><label class="hmSettingsCheck"><input type="checkbox" id="hmSettingsAutoSave" aria-labelledby="hmAutoLabel"><span data-hm-uk="Увімкнено">Enabled</span></label></div>
 
     <div class="hmSettingsRow">
       <div>
-        <b>Local DNA cache</b>
-        <span>Saved kit in IndexedDB (this device only)</span>
+        <b data-hm-uk="Локальний кеш ДНК">Local DNA cache</b>
+        <span data-hm-uk="Збережений набір в IndexedDB; очищення також скидає поточні результати">Saved kit in IndexedDB; clearing also resets current results.</span>
       </div>
       <div class="hmInlineStyle116">
-        <button type="button" class="auditBtn" onclick="document.getElementById('dnaCacheLoadBtn')&&document.getElementById('dnaCacheLoadBtn').click()">Load cache</button>
-        <button type="button" class="auditBtn" onclick="document.getElementById('dnaCacheClearBtn')&&document.getElementById('dnaCacheClearBtn').click()">Clear cache</button>
+        <button type="button" class="auditBtn" onclick="document.getElementById('dnaCacheLoadBtn')&&document.getElementById('dnaCacheLoadBtn').click()" data-hm-uk="Завантажити кеш">Load cache</button>
+        <button type="button" class="auditBtn" onclick="document.getElementById('dnaCacheClearBtn')&&document.getElementById('dnaCacheClearBtn').click()" data-hm-uk="Очистити кеш">Clear cache</button>
       </div>
     </div>
-
-    <p class="note hmInlineStyle117">HelixMap-JS · desktop build · data never leaves your browser.</p>
+    </section>
+    </div>
+    <p class="note hmInlineStyle117" id="hmSettingsFeedback" role="status"></p>
   </div>
 </div>
 
@@ -1748,6 +2028,10 @@
 <script id="v13FileFixJs" src="./js/inline-07.js"></script>
 
 <script src="./js/inline-08.js"></script>
+<script src="./js/gcie.js"></script>
+<script src="./js/harmony-g25-audit.js"></script>
+<script src="./js/harmony-global25.js"></script>
+<script src="./js/chronos-runner.js"></script>
 
 
 
@@ -1774,5 +2058,7 @@
 <script src="./js/inline-18.js"></script>
 <div id="helixToast" role="status" aria-live="polite"></div>
 <script src="./js/ui-i18n.js"></script>
+<script src="./js/command-search.js"></script>
+<script src="./js/scientific-workspace.js"></script>
 </body>
 </html>

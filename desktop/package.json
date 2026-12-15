@@ -1,15 +1,17 @@
 {
   "name": "helixmap-desktop",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "description": "HelixMap-JS desktop application for Windows",
   "main": "main.js",
   "author": "HelixMap-JS contributors",
   "license": "MIT",
   "private": true,
   "scripts": {
+    "test": "electron scripts/smoke.js",
     "start": "electron .",
     "pack": "electron-builder --dir",
-    "dist": "electron-builder --win nsis"
+    "build:chronos": "node scripts/build-chronos.js",
+    "dist": "npm run build:chronos && electron-builder --win nsis"
   },
   "dependencies": {
     "jszip": "^3.10.1"
@@ -29,8 +31,15 @@
     "files": [
       "main.js",
       "src/**/*",
+      "scripts/build-chronos.js",
       "package.json",
       "node_modules/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "build/chronos/chronos_worker.exe",
+        "to": "chronos/chronos_worker.exe"
+      }
     ],
     "win": {
       "icon": "build/icono.ico",

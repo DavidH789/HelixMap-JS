@@ -1,0 +1,4 @@
+msprime==1.4.5
+tskit==1.0.4
+numpy==2.4.6
+pyinstaller==6.22.3

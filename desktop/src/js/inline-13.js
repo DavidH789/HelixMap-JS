@@ -13,7 +13,7 @@
   var KEY_EXPORT = "helixmap_export_fmt";   // json | csv
   var KEY_DENSITY = "helixmap_density";     // comfortable | compact
 
-  function getMapTheme(){ try { return localStorage.getItem(KEY_THEME) || "classic"; } catch(e){ return "classic"; } }
+  function getMapTheme(){ try { return localStorage.getItem(KEY_THEME) || (document.documentElement.dataset.hmUi === "scientific" ? "purple" : "classic"); } catch(e){ return "classic"; } }
   function setMapTheme(v){
     try { localStorage.setItem(KEY_THEME, v); } catch(e){}
     try { if (window.__lastContMapArgs && typeof renderContinentMap === "function") renderContinentMap.apply(null, window.__lastContMapArgs); } catch(e){}
@@ -52,7 +52,10 @@
         } catch(eW) {}
         try {
           var fullHost = document.getElementById("uxPanel-worldmap");
-          if (fullHost && fullHost.classList.contains("active")) renderFullWorldMap(enriched);
+          // renderResults publishes this kit's regional totals after the overview.
+          if (fullHost && fullHost.classList.contains("active")) queueMicrotask(function(){
+            if(window.__lastEnriched===enriched) renderFullWorldMap(enriched);
+          });
         } catch(eF) {}
         return r;
       };
@@ -314,6 +317,7 @@
     try { localStorage.setItem("helixmap_map_layer", v); } catch(e){}
     document.querySelectorAll("[data-maplayer]").forEach(function(b){
       b.classList.toggle("active", b.getAttribute("data-maplayer") === v);
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-maplayer") === v));
     });
     try { window.__helixWorldRepaint && window.__helixWorldRepaint(); } catch(e){}
   }
@@ -326,6 +330,7 @@
     var cur = getMapLayer();
     document.querySelectorAll("[data-maplayer]").forEach(function(b){
       b.classList.toggle("active", b.getAttribute("data-maplayer") === cur);
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-maplayer") === cur));
     });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", wireMapLayerUi);
@@ -362,8 +367,15 @@
       if (!window.d3) await loadScript("https://unpkg.com/d3@7/dist/d3.min.js");
       if (!window.topojson) await loadScript("https://unpkg.com/topojson-client@3/dist/topojson-client.min.js");
       if (!window.__HELIX_WORLD_TOPO) {
-        var resp = await fetch("https://unpkg.com/world-atlas@2/countries-110m.json");
-        window.__HELIX_WORLD_TOPO = await resp.json();
+        async function loadAtlas(resolution){
+          var resp=await fetch("https://unpkg.com/world-atlas@2/countries-"+resolution+".json");
+          if(!resp.ok)throw new Error("World atlas HTTP "+resp.status);
+          var atlas=await resp.json();
+          if(!atlas.objects?.countries?.geometries?.length)throw new Error("Invalid world atlas");
+          return atlas;
+        }
+        try { window.__HELIX_WORLD_TOPO=await loadAtlas("50m"); }
+        catch(error){ window.__HELIX_WORLD_TOPO=await loadAtlas("110m"); }
       }
     })();
     return libsPromise;
@@ -403,7 +415,7 @@
       }
       var d3l = window.d3, topojson = window.topojson;
       var topo = window.__HELIX_WORLD_TOPO;
-      var objKey = Object.keys(topo.objects)[0];
+      var objKey = topo.objects.countries ? "countries" : Object.keys(topo.objects)[0];
       var geo = topojson.feature(topo, topo.objects[objKey]);
       worldState.features = geo.features;
 
@@ -538,7 +550,7 @@
     hits.forEach(function(h){
       var p = proj([h.marker.lon, h.marker.lat]) || [-999, -999];
       h._x = p[0]; h._y = p[1];
-      h._r = 3.5 + 6 * Math.sqrt(h.pct / maxPct);
+      h._r = state === fullState && document.documentElement.dataset.hmUi === "scientific" ? 6 + 6 * Math.sqrt(h.pct / maxPct) : 3.5 + 6 * Math.sqrt(h.pct / maxPct);
       h._color = h.marker.color || "#e0c35a";
     });
 
@@ -601,6 +613,7 @@
         .attr("stroke", jewishMode ? "rgba(60,70,90,0.18)" : "rgba(255,255,255,0.08)");
     }
     state._jewHits = hits;
+    if (state === fullState && state.svg && window.d3) scaleFullMarkers(window.d3.zoomTransform(state.svg.node()).k);
   }
 
   function focusJewishMarkers(state){
@@ -708,16 +721,395 @@
   }
 
 
-  window.__helixWorldRepaint = function(){ try { paintWorld(window.__lastEnriched || []); } catch(e){} try { paintFullWorld(window.__lastEnriched || []); } catch(e2){} };
+  window.__helixWorldRepaint = function(){
+    var enriched = window.__lastEnriched || [];
+    try { paintWorld(enriched); } catch(e){}
+    try { paintFullWorld(enriched); } catch(e2){}
+    try { fillFullNationList(enriched); } catch(e3){}
+  };
 
   // -------- Full-page World Map instance (same NATION_POP_MAP, larger SVG) --------
   var fullState = { svg: null, g: null, zoom: null, features: null, path: null, W: 1200, H: 620, matched: null, topFeature: null };
+
+  // Build 010 — experimental, display-only gradient of approximate reference proxies.
+  // Country centroids are geographic proxies, not sample collection locations.
+  var gradientCache = { key: null, url: null, grid: null };
+  var gradientControls = null;
+  function gradientRead(key, fallback){ try { return localStorage.getItem(key) || fallback; } catch(e){ return fallback; } }
+  function gradientWrite(key, value){ try { localStorage.setItem(key, String(value)); } catch(e){} }
+  function gradientMode(){ return document.documentElement.dataset.hmUi === 'scientific' && gradientRead('helixmap_gradient_mode','gradient') !== 'country'; }
+  function gradientRadius(){ var n=Number(gradientRead('helixmap_gradient_radius','1800')); return [600,900,1200,1800,2600].indexOf(n)>=0?n:1800; }
+  function gradientBlendDiaspora(){ return gradientRead('helixmap_gradient_diaspora','yes') === 'yes'; }
+  function gradientOpacity(){ var n=Number(gradientRead('helixmap_gradient_opacity','95')); return Number.isFinite(n)?Math.max(25,Math.min(100,n)):95; }
+  function gradientBorders(){ return gradientRead('helixmap_gradient_borders','yes') !== 'no'; }
+  function gradientText(en, uk){ return document.documentElement.lang.toLowerCase().startsWith('uk') ? uk : en; }
+  function gradientPalette(){
+    // A single sequential scale is required for a continuous scalar field.
+    // The legacy multicolor 'classic' palette uses the purple sequential fallback here.
+    var theme=getMapTheme();
+    return theme==='blue'?[[219,234,254],[103,159,239],[21,67,167]]:theme==='heat'?[[255,236,207],[242,145,64],[164,37,24]]:[[226,231,255],[153,126,244],[59,5,168]];
+  }
+  function gradientRGB(t, colors){
+    t=Math.max(0,Math.min(1,t)); var k=t<.5?0:1, f=t*2-k;
+    return colors[k].map(function(v,i){return Math.round(v+(colors[k+1][i]-v)*f);});
+  }
+  function gradientUnit(lon,lat){ var r=Math.PI/180, a=lon*r,b=lat*r,c=Math.cos(b);return [c*Math.cos(a),c*Math.sin(a),Math.sin(b)]; }
+  var gradientShapes=new WeakMap();
+  function gradientAnchor(feature){
+    if(gradientShapes.has(feature))return gradientShapes.get(feature);
+    var geo=feature.geometry;
+    if(!geo)return null;
+    // Do not let small overseas territories displace the main polygon.
+    if(geo.type==='MultiPolygon'){
+      var main=null, area=-1;
+      geo.coordinates.forEach(function(coords){var p={type:'Polygon',coordinates:coords}, a=window.d3.geoArea(p);if(a>area){area=a;main=p;}});
+      geo=main||geo;
+    }
+    var c=window.d3.geoCentroid(geo);
+    if(!c||!c.every(Number.isFinite))return null;
+    // Sample the main landmass on an equal-area grid. Four sector means
+    // describe the footprint without giving large countries extra weight.
+    var d3=window.d3, local=d3.geoAzimuthalEqualArea().rotate([-c[0],-c[1]]).scale(6371).translate([0,0]);
+    var bounds=d3.geoPath(local).bounds(geo), bins=[[0,0,0],[0,0,0],[0,0,0],[0,0,0]];
+    var dx=(bounds[1][0]-bounds[0][0])/12, dy=(bounds[1][1]-bounds[0][1])/12;
+    for(var x=0;x<12;x++)for(var y=0;y<12;y++){
+      var a=bounds[0][0]+(x+.5)*dx,b=bounds[0][1]+(y+.5)*dy;
+      if(!d3.geoContains(geo,local.invert([a,b])))continue;
+      var bin=bins[(a>0?1:0)+(b>0?2:0)];bin[0]+=a;bin[1]+=b;bin[2]++;
+    }
+    var shape={center:c,local:local,bins:bins.filter(function(v){return v[2];})};
+    gradientShapes.set(feature,shape);return shape;
+  }
+  // Display anchors only. Broad or admixed groups with no single geographic
+  // reference (including JEW) must never be assigned to one country.
+  var regionalCenters={
+    LEV:[36.2,33.9], CAU:[44.5,42.3], IRAN:[53.7,32.4], ANAT:[34.5,39], MAG:[4,34],
+    NW_EUR:[8,52], S_EUR:[12,43], E_EUR:[27,53], SE_EUR:[21,43],
+    WAFR:[-1,10], EAFR:[37,4], CAFR:[21,1], SAFR:[24,-24],
+    SAS:[77,23], EAS_CORE:[112,34], ALT:[88,51], MEL:[145,-6], AUS:[134,-25]
+  };
+  // The national table is useful for country totals, but its Russian entry
+  // covers populations separated by thousands of kilometres.
+  var populationCenters={
+    RUS:[38,56], DAG:[47,43], ADY:[40,44.6], ALT:[86,51], SIB:[94,60], YAK:[129,63]
+  };
+  function gradientPoints(matched, enriched, layer, blend){
+    var result=[], represented=new Set(), threshold=getMinPct();
+    var countries=layer==='countries'||layer==='both';
+    function markRegion(code){
+      var row=enriched.find(function(r){return r.pop===code;});
+      if(!row||!(row.pct>0))return;
+      represented.add(row.region||(typeof regionOfPop==='function'&&regionOfPop(code)));
+    }
+    if(countries) enriched.forEach(function(row){
+      var c=populationCenters[row.pop];
+      if(!c||!Number.isFinite(row.pct)||row.pct<=0||row.pct<threshold)return;
+      markRegion(row.pop);
+      result.push({lon:c[0],lat:c[1],pct:row.pct,kind:'population',code:row.pop});
+    });
+    if(countries) matched.forEach(function(hit,feature){
+      if(!Number.isFinite(hit.pct)||hit.pct<=0)return;
+      if(hit.n.pops.every(function(code){return populationCenters[code];}))return;
+      var shape=gradientAnchor(feature);if(!shape)return;
+      hit.n.pops.forEach(markRegion);
+      var radius=gradientRadius(), c=shape.center;
+      var samples=shape.bins.map(function(v){
+        var x=v[0]/v[2],y=v[1]/v[2],k=Math.min(1,radius*.28/Math.max(1,Math.hypot(x,y)));
+        return shape.local.invert([x*k,y*k]).concat(v[2]);
+      });
+      result.push({lon:c[0],lat:c[1],pct:hit.pct,kind:'country',code:hit.n.names[0],samples:samples});
+    });
+    // A regional result can survive the model's population quality filters.
+    // Show it only when no more specific result already represents that region.
+    if(countries && enriched===window.__lastEnriched) (window.__lastRegEnriched||[]).forEach(function(row){
+      var c=regionalCenters[row.region];
+      if(!c||represented.has(row.region)||!Number.isFinite(row.pct)||row.pct<=0||row.pct<threshold)return;
+      result.push({lon:c[0],lat:c[1],pct:row.pct,kind:'region',code:row.region});
+    });
+    if(blend&&(layer==='jewish'||layer==='both')) {
+      jewishHits(enriched).forEach(function(hit){
+        if(!Number.isFinite(hit.pct)||hit.pct<=0)return;
+        result.push({lon:hit.marker.lon,lat:hit.marker.lat,pct:hit.pct,kind:'diaspora',code:hit.marker.code});
+      });
+    }
+    return result;
+  }
+  // Compact-support spherical kernel. Values are a weighted mean, NOT sums,
+  // Opacity uses the smooth union of overlapping kernels, not a maximum
+  // or a sum of contributions. It is a display envelope, NOT data coverage.
+  function gradientField(unit, anchors, chord2, out){
+    var sum=0, weight=0, uncovered=1;
+    for(var j=0;j<anchors.length;j++){
+      var p=anchors[j], dot=unit[0]*p[0]+unit[1]*p[1]+unit[2]*p[2];
+      var q=Math.max(0,2-2*dot)/chord2;
+      if(q>=1)continue;
+      // Keep the selected radius as a hard upper bound with a smooth fade.
+      var edge=1-q, core=0, samples=p[4];
+      for(var m=0;m<samples.length;m++){
+        var v=samples[m],d=Math.max(0,2-2*(unit[0]*v[0]+unit[1]*v[1]+unit[2]*v[2]))/chord2;
+        core+=v[3]/(1+32*d);
+      }
+      var w=edge*edge*Math.min(1,.48+.52*core*p[5]);
+      sum+=w*p[3];weight+=w;uncovered*=1-w;
+    }
+    out=out||[0,0];out[0]=weight>0?sum/weight:0;out[1]=Math.max(0,Math.min(1,1-uncovered));return out;
+  }
+  function gradientRaster(points,radius){
+    var w=1440,h=744, colors=gradientPalette();
+    var key=JSON.stringify([points,radius,colors]);
+    if(gradientCache.key===key)return gradientCache.url;
+    if(!points.length)return null;
+    var proj=fullState.projection;
+    if(!gradientCache.grid){
+      var grid=new Float32Array(w*h*3);grid.fill(NaN);
+      for(var y=0;y<h;y++)for(var x=0;x<w;x++){
+        var ll=proj.invert([(x+.5)*fullState.W/w,(y+.5)*fullState.H/h]);
+        if(!ll||!ll.every(Number.isFinite)||Math.abs(ll[0])>180.001||Math.abs(ll[1])>90.001)continue;
+        var u=gradientUnit(ll[0],ll[1]),i=(y*w+x)*3;grid[i]=u[0];grid[i+1]=u[1];grid[i+2]=u[2];
+      }
+      gradientCache.grid=grid;
+    }
+    var max=points.reduce(function(n,p){return Math.max(n,p.pct);},0);
+
+    var chord2=2-2*Math.cos(radius/6371), canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+    var anchors=points.map(function(p){
+      var center=gradientUnit(p.lon,p.lat), samples=p.samples&&p.samples.length?p.samples:[[p.lon,p.lat,1]];
+      var total=samples.reduce(function(sum,v){return sum+v[2];},0), peak=0;
+      var vectors=samples.map(function(v){
+        var u=gradientUnit(v[0],v[1]), weight=v[2]/total;
+        var q=Math.max(0,2-2*(center[0]*u[0]+center[1]*u[1]+center[2]*u[2]))/chord2;
+        peak+=weight/(1+32*q);
+        return u.concat(weight);
+      });
+      return center.concat(p.pct/max,[vectors],1/peak);
+    });
+    var ctx=canvas.getContext('2d'), img=ctx.createImageData(w,h), g=gradientCache.grid;
+    // Compress the display range so small positive results remain legible.
+    // Attenuate by distance separately so the tails still fade to zero.
+    var unit=[0,0,0], field=[0,0], rgbLut=Array.from({length:1024},function(_,i){return gradientRGB(i/1023,colors);});
+    for(var n=0;n<w*h;n++){
+      var j=n*3;if(!Number.isFinite(g[j]))continue;
+      unit[0]=g[j];unit[1]=g[j+1];unit[2]=g[j+2];
+      gradientField(unit,anchors,chord2,field);if(field[1]<.0001)continue;
+      // Fade through the palette instead of washing a saturated disk out with alpha.
+      var strength=Math.pow(field[0],.39)*Math.pow(field[1],.72);
+      var c=rgbLut[Math.max(0,Math.min(1023,Math.round(strength*1023)))], o=n*4;
+      img.data[o]=c[0];img.data[o+1]=c[1];img.data[o+2]=c[2];
+      img.data[o+3]=Math.round(255*Math.min(1,3*Math.sqrt(strength)));
+    }
+    ctx.putImageData(img,0,0);var url=canvas.toDataURL('image/png');gradientCache.key=key;gradientCache.url=url;return url;
+  }
+  function gradientEnsureLayer(){
+    if(fullState.gradientG && fullState.gradientG.node().parentNode === fullState.g.node() && fullState.gradientG.node().isConnected)return;
+    // Rebuild stale handles rather than painting into a detached SVG.
+    fullState.gradientG = fullState.gradientImage = fullState.gradientBoundary = null;
+    fullState.svg.selectAll('#hm009LandClip').remove();
+    var id='hm009LandClip';
+    fullState.svg.append('defs').append('clipPath').attr('id',id).attr('clipPathUnits','userSpaceOnUse')
+      .append('path').attr('d',fullState.landPath).attr('clip-rule','evenodd');
+    // Both the raster and border overlay share the zoom transform with the original paths.
+    var group=fullState.g.insert('g','.hmJewMarkers').attr('class','hm009GradientLayer').attr('pointer-events','none');
+    fullState.gradientG=group;
+    group.append('path').attr('class','hmLandBase').attr('d',fullState.landPath).attr('fill-rule','evenodd');
+    fullState.gradientImage=group.append('image').attr('width',fullState.W).attr('height',fullState.H).attr('clip-path','url(#'+id+')').attr('preserveAspectRatio','none');
+    group.append('path').attr('class','hmCoast').attr('d',fullState.landPath).attr('fill','none').attr('vector-effect','non-scaling-stroke');
+    fullState.gradientBoundary=group.append('g').attr('class','hm009GradientBorders').append('path').attr('d',fullState.borderPath).attr('fill','none').attr('vector-effect','non-scaling-stroke');
+  }
+  function gradientUpdateControls(){
+    if(!gradientControls)return;
+    var on=gradientMode();
+    gradientControls.group.setAttribute('aria-label',gradientText('Map visualization','Візуалізація карти'));
+    gradientControls.gradient.textContent=gradientText('Gradient','Градієнт');gradientControls.country.textContent=gradientText('Countries','Країни');
+    [gradientControls.gradient,gradientControls.country].forEach(function(b,i){var active=i===0?on:!on;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));});
+    gradientControls.settings.hidden=!on;
+    gradientControls.hint.textContent=gradientText('Select a point for its model contribution. Locations are approximate. Regional and diaspora results are separate from country totals.','Натисніть точку, щоб побачити внесок у модель. Розташування умовне. Регіональні результати та діаспори показані окремо від підсумків країн.');
+    gradientControls.radiusLabel.textContent=gradientText('Smoothing range','Радіус згладжування');
+    gradientControls.radius.value=String(gradientRadius());
+    gradientControls.borders.checked=gradientBorders();gradientControls.borderLabel.textContent=gradientText('Show borders','Показати кордони');
+    gradientControls.blend.checked=gradientBlendDiaspora();
+    gradientControls.blendLabel.textContent=gradientText('Show Jewish diaspora gradient','Градієнт єврейських діаспор');
+    gradientControls.blend.parentElement.style.setProperty('display',getMapLayer()==='countries'?'none':'flex','important');
+    gradientControls.opacityLabel.textContent=gradientText('Color opacity','Непрозорість кольору');
+    gradientControls.opacity.value=String(gradientOpacity());
+    gradientControls.opacityValue.textContent=gradientOpacity()+'%';
+    gradientControls.method.textContent=gradientText('Experimental. The color scale boosts small contributions relative to the strongest visible signal. Where population detail is unavailable, a regional estimate may appear. Shading is not a local genetic measurement.','Експеримент. Шкала підсилює малі внески відносно найбільшого видимого сигналу. Якщо немає даних про конкретні популяції, карта може показати оцінку регіону. Колір не є локальним генетичним вимірюванням.');
+  }
+  function updateMapScale(transform){
+    var bar=document.querySelector('.hmMapDistance');
+    if(!bar||!fullState.projection)return;
+    var cx=fullState.W/2, cy=fullState.H/2;
+    function at(x){return fullState.projection.invert(transform.invert([x,cy]));}
+    // Local scale at viewport centre, sampled over a short horizontal segment.
+    var km=6371*window.d3.geoDistance(at(cx-1),at(cx+1))/2;
+    bar.hidden=!(km>0 && Number.isFinite(km));
+    if(bar.hidden)return;
+    var limit=km*fullState.W*.17;
+    var base=Math.pow(10,Math.floor(Math.log10(limit)));
+    var distance=base*(limit>=5*base?5:limit>=2*base?2:1);
+    bar.style.width=(100*distance/km/fullState.W)+'%';
+    bar.textContent='≈ '+distance+gradientText(' km',' км');
+  }
+  function gradientWire(){
+    if(gradientControls)return;
+    var canvas=document.querySelector('.hm008MapCanvas'), layers=document.getElementById('hm008MapLayers');if(!canvas||!layers)return;
+    function el(tag,cls){var e=document.createElement(tag);if(cls)e.className=cls;return e;}
+    var tools=el('div','hmMapZoom'), scale=el('div','hmMapDistance');
+    scale.hidden=true;
+    ['in','out','reset'].forEach(function(action,i){
+      var original=document.querySelector('[data-wzoom-full="'+action+'"]');
+      if(!original)return;
+      var button=el('button');button.type='button';button.textContent=['+','−','⌖'][i];
+      button.title=original.title;button.setAttribute('aria-label',original.title);
+      button.onclick=function(){original.click();};
+      tools.append(button);
+    });
+    canvas.append(tools,scale);
+    var group=el('div','hm009Mode modeTabs'), a=el('button','modeTab'), b=el('button','modeTab');group.setAttribute('role','group');a.type=b.type='button';group.append(a,b);canvas.append(group);
+    var settings=el('div','hm009Settings'), label=el('label'), select=el('select','hm008Search');select.id='hm009Radius';label.htmlFor=select.id;[600,900,1200,1800,2600].forEach(function(n){var o=el('option');o.value=String(n);o.textContent=n+' km';select.append(o);});
+    var borderRow=el('label','hm009BorderRow'), check=el('input'), borderLabel=el('span');check.type='checkbox';borderRow.append(check,borderLabel);
+    var blendRow=el('label','hm009BorderRow'), blend=el('input'), blendLabel=el('span');blend.type='checkbox';blendRow.append(blend,blendLabel);
+    var opacityLabel=el('label','hm010OpacityLabel'), opacity=el('input','hm010Opacity'), opacityValue=el('output');opacity.type='range';opacity.id='hm010Opacity';opacity.min='25';opacity.max='100';opacity.step='5';opacityLabel.htmlFor=opacity.id;opacityValue.htmlFor=opacity.id;
+    var opacityRow=el('div','hm010OpacityRow');opacityRow.append(opacity,opacityValue);
+    var hint=el('p','note hm009MapHint');hint.hidden=true;canvas.parentElement.insertBefore(hint,document.getElementById('hmWorldMapFullHint'));
+    var method=el('p','hm008Note hm009Method'), status=el('p','hm008Note hm009Status');status.setAttribute('aria-live','polite');settings.append(label,select,borderRow,blendRow,opacityLabel,opacityRow,method,status);layers.append(settings);
+    gradientControls={group:group,gradient:a,country:b,settings:settings,radiusLabel:label,radius:select,borders:check,borderLabel:borderLabel,blend:blend,blendLabel:blendLabel,opacity:opacity,opacityLabel:opacityLabel,opacityValue:opacityValue,method:method,status:status,hint:hint};
+    function repaint(){
+      var rows=window.__lastEnriched||[];
+      paintFullWorld(rows);fillFullNationList(rows);
+    }
+    a.addEventListener('click',function(){gradientWrite('helixmap_gradient_mode','gradient');repaint();});b.addEventListener('click',function(){gradientWrite('helixmap_gradient_mode','country');repaint();});
+    select.addEventListener('change',function(){gradientWrite('helixmap_gradient_radius',select.value);repaint();});check.addEventListener('change',function(){gradientWrite('helixmap_gradient_borders',check.checked?'yes':'no');repaint();});
+    blend.addEventListener('change',function(){gradientWrite('helixmap_gradient_diaspora',blend.checked?'yes':'no');repaint();});
+    opacity.addEventListener('input',function(){gradientWrite('helixmap_gradient_opacity',opacity.value);opacityValue.textContent=gradientOpacity()+'%';if(fullState.gradientImage)fullState.gradientImage.attr('opacity',gradientOpacity()/100);});
+    new MutationObserver(function(){gradientUpdateControls();if(fullState.g&&fullState.g.node().isConnected)paintFullWorld(window.__lastEnriched||[]);}).observe(document.documentElement,{attributes:true,attributeFilter:['lang','data-hm-ui']});gradientUpdateControls();
+  }
+  function gradientLegend(points){
+    var host=document.getElementById('hmWorldMapFullLegend');if(!host)return;
+    if(!points.length){host.style.display='none';return;}
+    var colors=gradientPalette().map(function(c){return 'rgb('+c.join(',')+')';});
+    host.style.display='flex';host.replaceChildren();
+    var title=document.createElement('b');title.textContent=gradientText('Relative model signal','Відносний сигнал моделі');
+    var row=document.createElement('div');row.className='hm009LegendRow';var lo=document.createElement('span'),hi=document.createElement('span'),bar=document.createElement('span');lo.textContent=gradientText('Low','Слабкий');hi.textContent=gradientText('High','Сильний');bar.className='hmWorldLegendBar';bar.style.background='linear-gradient(90deg,'+colors.join(',')+')';row.append(lo,bar,hi);host.append(title,row);
+  }
+  function pointLabel(p){
+    var name, kind;
+    if(p.kind==='region'){
+      var reg=typeof REGION_META!=='undefined' && REGION_META.find(function(r){return r.code===p.code;});
+      name=reg?reg.name:p.code;
+      if(window.HelixI18n && window.HelixI18n.regionName)name=window.HelixI18n.regionName(p.code,name);
+      kind=gradientText('Region','Регіон');
+    }else if(p.kind==='diaspora'){
+      var marker=JEWISH_MARKERS.find(function(m){return m.code===p.code;});
+      name=gradientText(marker.label,marker.labelUk);
+      kind=gradientText('Diaspora','Діаспора');
+    }else{
+      var pop=typeof POP_META!=='undefined' && POP_META.find(function(r){return r.code===p.code;});
+      name=pop?helixPopDisplayName(p.code,pop.name):p.code;
+      kind=gradientText('Population','Популяція');
+    }
+    return kind+' · '+name+' — '+p.pct.toFixed(1)+'%';
+  }
+  function focusPoint(p){
+    showPointDetail(p);
+    var center=fullState.projection([p.lon,p.lat]), k=5;
+    fullState.svg.transition().duration(350).call(fullState.zoom.transform,
+      window.d3.zoomIdentity.translate(fullState.W/2,fullState.H/2).scale(k).translate(-center[0],-center[1]));
+  }
+  function showPointDetail(p){
+    if(p.kind==='diaspora'){
+      var marker=JEWISH_MARKERS.find(function(m){return m.code===p.code;});
+      showJewishDetailPanel('hmWorldMapFullDetail',{marker:marker,pct:p.pct});
+      return;
+    }
+    var panel=document.getElementById('hmWorldMapFullDetail');if(!panel)return;
+    var title=document.createElement('b'), note=document.createElement('div');
+    title.textContent=pointLabel(p);note.className='note';
+    note.textContent=p.kind==='region'
+      ?gradientText('Regional total only. No more specific population was mapped for this region.','Це підсумок регіону. Для нього немає точнішої популяційної прив’язки на карті.')
+      :gradientText('Approximate reference location for this population.','Умовне розташування референсної популяції.');
+    panel.replaceChildren(title,note);panel.style.display='block';
+  }
+  function drawGradientPoints(points){
+    var pins=points.filter(function(p){return p.kind!=='country';});
+    fullState.pins=pins;
+    fullState.strongest=points.reduce(function(best,p){return !best||p.pct>best.pct?p:best;},null);
+    if(gradientControls){
+      var key=document.createElement('span');
+      key.className='hmPointKey';
+      [['region','Region','Регіон'],['population','Population','Популяція'],['diaspora','Jewish diaspora','Єврейська діаспора']].forEach(function(entry){
+        if(!pins.some(function(p){return p.kind===entry[0];}))return;
+        var item=document.createElement('span');
+        item.className='hmPoint-'+entry[0];
+        item.textContent=gradientText(entry[1],entry[2]);
+        key.append(item);
+      });
+      if(getMapLayer()==='countries' && jewishHits(window.__lastEnriched||[]).some(function(h){return h.pct>0;})){
+        var action=document.createElement('button');
+        action.type='button';
+        action.textContent=gradientText('Include Jewish diasporas','Додати єврейські діаспори');
+        action.onclick=function(){setMapLayer('both');};
+        key.append(action);
+      }
+      if(key.childElementCount)gradientControls.hint.prepend(key);
+    }
+    fullState.gradientG.selectAll('circle.hmSignalPoint').data(pins,function(p){return p.kind+p.code;})
+      .join('circle').attr('class',function(p){return 'hmSignalPoint hmPoint-'+p.kind;})
+      .attr('cx',function(p){return fullState.projection([p.lon,p.lat])[0];})
+      .attr('cy',function(p){return fullState.projection([p.lon,p.lat])[1];})
+      .attr('r',5/window.d3.zoomTransform(fullState.svg.node()).k)
+      .attr('role','button').attr('tabindex',0).attr('aria-label',pointLabel)
+      .on('click',function(ev,p){ev.stopPropagation();showPointDetail(p);})
+      .on('keydown',function(ev,p){if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();showPointDetail(p);}})
+      .on('pointermove',function(ev,p){positionMapTooltip(ev,pointLabel(p));})
+      .on('pointerleave',hideFullWorldTooltip);
+  }
+  function gradientPaint(matched,showCountries,enriched,layer){
+    fullState.pins=[];
+    fullState.strongest=null;
+    hideFullWorldTooltip();
+    gradientWire();gradientUpdateControls();
+    var blend=gradientBlendDiaspora();
+    var active=gradientMode()&&(showCountries||(blend&&layer==='jewish'));
+    var mapHost=document.getElementById('hmWorldMapFullSvg');
+    if(mapHost)mapHost.classList.remove('hm009GradientShown');
+    if(gradientControls)gradientControls.hint.hidden=true;
+    if(!active){if(fullState.gradientG)fullState.gradientG.attr('display','none');fullState.g.classed('hm009GradientActive',false).classed('hm009HideBorders',false);if(gradientControls)gradientControls.status.textContent=gradientMode()?gradientText('Select Countries or Both, or enable diaspora blending.','Оберіть Країни, Обидва або увімкніть згладжування діаспор.'):'';return false;}
+    try{
+      gradientEnsureLayer();var points=gradientPoints(matched,enriched,layer,blend),url=gradientRaster(points,gradientRadius());
+      if (!url && points.length) throw new Error('Positive proxy signals but no gradient raster');
+      fullState.gradientG.attr('display',null);fullState.gradientImage.attr('opacity',gradientOpacity()/100).attr('href',url||null).attr('xlink:href',url||null).attr('display',url?null:'none');
+      fullState.gradientG.select('.hm009GradientBorders').attr('display',gradientBorders()?null:'none');
+      fullState.g.classed('hm009GradientActive',true).classed('hm009HideBorders',!gradientBorders());
+      drawGradientPoints(points);
+      gradientLegend(points);
+      if(mapHost)mapHost.classList.add('hm009GradientShown');
+      if(gradientControls)gradientControls.hint.hidden=false;
+      if(gradientControls)gradientControls.status.textContent=points.length?gradientText('Gradient sources: ','Джерел градієнта: ')+points.length+' · '+gradientRadius()+gradientText(' km',' км'):gradientText('No positive mapped signals at the current threshold.','Немає позитивних зіставлених сигналів за поточного порога.');
+      return true;
+    }catch(e){
+      fullState.pins=[];fullState.strongest=null;
+      console.warn('HelixMap gradient rendering failed',e);if(fullState.gradientG)fullState.gradientG.attr('display','none');fullState.g.classed('hm009GradientActive',false).classed('hm009HideBorders',false);
+      if(gradientControls)gradientControls.status.textContent=gradientText('Gradient unavailable; showing country map.','Градієнт недоступний; показано карту країн.');return false;
+    }
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',gradientWire);else gradientWire();
+
+  function scaleFullMarkers(k){
+    if(fullState.gradientG)fullState.gradientG.selectAll('.hmSignalPoint').attr('r',5/k);
+    if (!fullState.markersG) return;
+    var scale = document.documentElement.dataset.hmUi === "scientific" ? Math.max(1,k) : 1;
+    fullState.markersG.selectAll("circle.hmJewBlob").attr("r",function(d){return d._r/scale;});
+    fullState.markersG.selectAll("circle.hmJewHalo").attr("r",function(d){return (d._r+3.5)/scale;});
+  }
 
   async function renderFullWorldMap(enriched){
     var host = document.getElementById("hmWorldMapFullSvg");
     var note = document.getElementById("hmWorldMapFullNote");
     if (!host) return;
-    if (!fullState.g) {
+    gradientWire(); gradientUpdateControls();
+    // The signal list does not depend on loading the external basemap.
+    fillFullNationList(enriched);
+    if (!fullState.g || !fullState.g.node().isConnected) {
       try {
         if (note) note.textContent = (window.hx ? hx("Завантаження карти світу…", "Loading world map…") : "Loading world map…");
         await ensureWorldLibs();
@@ -728,9 +1120,18 @@
         if (note) note.textContent = "";
         return;
       }
+      // Multiple navigation/result events can await the same library promise.
+      // A preceding continuation may already have built the live SVG.
+      if (fullState.g && fullState.g.node().isConnected) {
+        var latest = window.__lastEnriched || enriched;
+        paintFullWorld(latest);
+        fillFullNationList(latest);
+        return;
+      }
+      fullState.gradientG = fullState.gradientImage = fullState.gradientBoundary = null;
       var d3l = window.d3, topojson = window.topojson;
       var topo = window.__HELIX_WORLD_TOPO;
-      var objKey = Object.keys(topo.objects)[0];
+      var objKey = topo.objects.countries ? "countries" : Object.keys(topo.objects)[0];
       var geo = topojson.feature(topo, topo.objects[objKey]);
       fullState.features = geo.features;
       var W = 1200, H = 620;
@@ -749,12 +1150,17 @@
         .on("pointermove", function(ev, d){ showFullWorldTooltip(ev, d); })
         .on("pointerleave", hideFullWorldTooltip);
       var markersG = g.append("g").attr("class", "hmJewMarkers");
-      var zoomB = d3l.zoom().scaleExtent([1, 14]).on("zoom", function(ev){ g.attr("transform", ev.transform); });
+      var zoomB = d3l.zoom().scaleExtent([1, 14]).on("zoom", function(ev){ g.attr("transform", ev.transform); scaleFullMarkers(ev.transform.k); updateMapScale(ev.transform); });
       svg.call(zoomB);
       fullState.svg = svg; fullState.g = g; fullState.zoom = zoomB;
       fullState.path = path; fullState.projection = projection;
+      var countries=topo.objects[objKey];
+      fullState.landPath=path(topojson.merge(topo,countries.geometries));
+      fullState.borderPath=path(topojson.mesh(topo,countries,function(a,b){return a!==b;}));
+      gradientCache = { key: null, url: null, grid: null };
       fullState.markersG = markersG;
       fullState.W = W; fullState.H = H;
+      updateMapScale(d3l.zoomIdentity);
 
       document.querySelectorAll("[data-wzoom-full]").forEach(function(btn){
         if (btn.__wired) return;
@@ -781,25 +1187,32 @@
         });
       }
     }
+    enriched = window.__lastEnriched || enriched;
     paintFullWorld(enriched);
     fillFullNationList(enriched);
-    if (note) note.textContent = (window.hx ? hx("Клікніть по виділеній країні, щоб побачити деталі", "Click a highlighted country for details") : "Click a highlighted country for details");
+    if (note) note.textContent = gradientText('Click a country or point for details.','Натисніть країну або точку для перегляду деталей.');
   }
 
   function showFullWorldTooltip(ev, d){
     var tooltip = document.getElementById("hmWorldMapFullTooltip");
     var host = document.getElementById("hmWorldMapFullSvg");
     if (!tooltip || !host) return;
-    var hit = fullState.matched && fullState.matched.get(d);
+    var hit = getMapLayer()!=='jewish' && fullState.matched && fullState.matched.get(d);
     var rawName = (d.properties && d.properties.name) || "";
     var name = countryDisplayName(rawName);
     if (!name || !hit) { tooltip.style.display = "none"; return; }
-    tooltip.textContent = name + " — " + hit.pct.toFixed(1) + "%";
+    positionMapTooltip(ev,name + " — " + hit.pct.toFixed(1) + "%");
+  }
+  function positionMapTooltip(ev,label){
+    var tooltip=document.getElementById('hmWorldMapFullTooltip'),host=document.getElementById('hmWorldMapFullSvg');
+    if(!tooltip||!host)return;
+    tooltip.textContent=label;
     tooltip.style.display = "block";
     var rect = host.getBoundingClientRect();
     var x = ev.clientX - rect.left + 14;
     var y = ev.clientY - rect.top + 14;
-    if (x + 160 > rect.width) x = ev.clientX - rect.left - 170;
+    if (x + tooltip.offsetWidth > rect.width) x = ev.clientX - rect.left - tooltip.offsetWidth - 12;
+    if (y + tooltip.offsetHeight > rect.height) y = ev.clientY - rect.top - tooltip.offsetHeight - 12;
     tooltip.style.left = Math.max(0, x) + "px";
     tooltip.style.top = Math.max(0, y) + "px";
     // position relative to the svg host parent
@@ -811,6 +1224,14 @@
     if (tooltip) tooltip.style.display = "none";
   }
 
+  function fullMapFill(cont, intensity){
+    if (document.documentElement.dataset.hmUi === "scientific" && getMapTheme() === "purple") {
+      var t = Math.max(0,Math.min(1,intensity || 0));
+      return "hsl(258,72%," + (94-55*Math.pow(t,0.72)) + "%)";
+    }
+    return window.helixMapFill(cont,intensity);
+  }
+
   function renderFullWorldLegend(nationVals, maxPct, topContCode){
     var host = document.getElementById("hmWorldMapFullLegend");
     if (!host) return;
@@ -818,7 +1239,7 @@
     var stops = [];
     for (var i = 0; i <= 4; i++) {
       var t = i / 4;
-      stops.push(window.helixMapFill(topContCode, t) + " " + (t * 100) + "%");
+      stops.push(fullMapFill(topContCode, t) + " " + (t * 100) + "%");
     }
     var minPct = getMinPct();
     host.style.display = "flex";
@@ -841,6 +1262,7 @@
       if (!topEntry || x.pct > topEntry.pct) topEntry = x;
     });
     var matched = new Map();
+    fullState.topFeature = null;
     nationVals.forEach(function(x){
       var f = findFeatureForNation(x.n, fullState.features);
       if (f) matched.set(f, x);
@@ -849,20 +1271,23 @@
     fullState.matched = matched;
     var layer = getMapLayer();
     var showCountries = (layer === "countries" || layer === "both");
+    var gradientActive = gradientPaint(matched, showCountries, enriched, layer);
     fullState.g.selectAll("path.hmCountryPath")
       .attr("fill", function(d){
-        var empty = document.documentElement.classList.contains("helix-light") ? "#f8fafc" : "#1a2233";
-        if (!showCountries) return empty;
+        var scientific = document.documentElement.dataset.hmUi === "scientific";
+        var empty = document.documentElement.classList.contains("helix-light") ? (scientific ? "#f0eff8" : "#f8fafc") : "#1a2233";
+        if (!showCountries || gradientActive) return empty;
         var hit = matched.get(d);
         if (!hit) return empty;
-        return window.helixMapFill(nationContinent(hit.n), hit.pct / maxPct);
+        return fullMapFill(nationContinent(hit.n), hit.pct / maxPct);
       });
-    if (showCountries) renderFullWorldLegend(nationVals, maxPct, topEntry ? nationContinent(topEntry.n) : null);
-    else {
+    if (showCountries && !gradientActive) renderFullWorldLegend(nationVals, maxPct, topEntry ? nationContinent(topEntry.n) : null);
+    else if (!gradientActive) {
       var leg = document.getElementById("hmWorldMapFullLegend");
       if (leg) leg.style.display = "none";
     }
     drawJewishMarkers(fullState, enriched, function(hit){ showJewishDetailPanel("hmWorldMapFullDetail", hit); });
+    fullState.markersG.attr("display", gradientActive && gradientBlendDiaspora() ? "none" : null);
   }
 
   function showFullNationDetail(feature){
@@ -871,6 +1296,24 @@
     var nation = findNationForFeature(feature);
     var enriched = window.__lastEnriched || [];
     var title = countryDisplayName((feature.properties && feature.properties.name) || "");
+    var nearby=(fullState.pins||[]).filter(function(p){
+      return feature.geometry && window.d3.geoContains(feature,[p.lon,p.lat]);
+    });
+    if(getMapLayer()==='jewish'||(!nation||!nationPct(nation,enriched))&&nearby.length){
+      var heading=document.createElement('b');
+      heading.textContent=title;
+      var explanation=document.createElement('p');
+      explanation.className='note';
+      explanation.textContent=nearby.length?
+        gradientText('Approximate reference points here. Percentages belong to the named groups, not the country.','Умовні точки на цій території. Відсотки стосуються зазначених груп або регіонів, а не країни.'):
+        gradientText('Select a diaspora point to see its contribution.','Натисніть точку діаспори, щоб побачити її внесок.');
+      panel.replaceChildren(heading,explanation);
+      nearby.forEach(function(p){
+        var btn=document.createElement('button');btn.type='button';btn.className='hmJewListBtn';
+        btn.textContent=pointLabel(p);btn.onclick=function(){showPointDetail(p);};panel.append(btn);
+      });
+      return;
+    }
     if (!nation) {
       panel.innerHTML = "<b>" + title + "</b><div class='note' style='margin-top:6px;'>" +
         (window.hx ? hx("У поточному наборі даних цій країні не відповідає код популяції.", "No direct population code maps to this country in the current dataset.")
@@ -896,13 +1339,26 @@
 
   async function jumpToTopRegionFull(){
     if (!fullState.g) { await renderFullWorldMap(window.__lastEnriched || []); }
+    if(fullState.strongest && fullState.strongest.kind!=='country')return focusPoint(fullState.strongest);
+    if(getMapLayer()==='jewish')return focusJewishMarkers(fullState);
     if (!fullState.topFeature || !fullState.path || !fullState.svg || !fullState.zoom) {
       var note = document.getElementById("hmWorldMapFullNote");
       if (note) note.textContent = (window.hx ? hx("Немає визначеної країни для найсильнішого сигналу.", "No mapped country for your strongest signal yet.") : "No mapped country for your strongest signal yet.");
       return;
     }
+    focusFullNation(fullState.topFeature);
+  }
+
+  function focusFullNation(feature){
+    if(feature.properties.name==='Russia'){
+      var population=(fullState.pins||[]).filter(function(p){return p.kind==='population';})
+        .sort(function(a,b){return b.pct-a.pct;})[0];
+      if(population)return focusPoint(population);
+    }
+    showFullNationDetail(feature);
+    if (!fullState.path || !fullState.svg || !fullState.zoom || !window.d3) return;
     var d3l = window.d3;
-    var bounds = fullState.path.bounds(fullState.topFeature);
+    var bounds = fullState.path.bounds(feature);
     var dx = bounds[1][0] - bounds[0][0], dy = bounds[1][1] - bounds[0][1];
     var cx = (bounds[0][0] + bounds[1][0]) / 2, cy = (bounds[0][1] + bounds[1][1]) / 2;
     var W = fullState.W, H = fullState.H;
@@ -910,7 +1366,6 @@
     var translate = [W / 2 - scale * cx, H / 2 - scale * cy];
     fullState.svg.transition().duration(500)
       .call(fullState.zoom.transform, d3l.zoomIdentity.translate(translate[0], translate[1]).scale(scale));
-    showFullNationDetail(fullState.topFeature);
   }
 
   function fillFullNationList(enriched){
@@ -959,10 +1414,40 @@
                    : "No signals above threshold, or no file loaded yet.") + "</div>";
     }
     host.innerHTML = htmlOut;
+    var listed=(fullState.pins||[]).filter(function(p){
+      return p.kind!=='diaspora'&&(matchQ(pointLabel(p))||matchQ(p.code));
+    }).sort(function(a,b){return b.pct-a.pct;});
+    if(listed.length){
+      var section=document.createElement('section'),heading=document.createElement('div');
+      heading.className='tierHead';
+      heading.textContent=gradientText('Regional and population points','Точки регіонів і популяцій');
+      section.append(heading);
+      listed.forEach(function(p){
+        var line=document.createElement('button');
+        line.type='button';line.className='hmJewListBtn';line.textContent=pointLabel(p);
+        line.onclick=function(){focusPoint(p);};
+        section.append(line);
+      });
+      host.prepend(section);
+    }
+    host.querySelectorAll(".hmJewListBtn[data-nation]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        var name = btn.getAttribute("data-nation");
+        var nation = NATION_POP_MAP.find(function(n){ return n.names[0].replace(/'/g, "") === name; });
+        if (!nation) return;
+        var feature = findFeatureForNation(nation, fullState.features || []);
+        fullState.selectedCode = null;
+        if (fullState.markersG) fullState.markersG.selectAll("g.hmJewMarker").classed("hmJewSelected", false);
+        if (feature) focusFullNation(feature);
+        else showFullNationDetail({ properties: { name: nation.names[0] } });
+        host.querySelectorAll(".hmJewListBtn").forEach(function(b){ b.classList.toggle("active", b === btn); });
+      });
+    });
     host.querySelectorAll(".hmJewListBtn[data-code]").forEach(function(btn){
       btn.addEventListener("click", function(){
         var code = btn.getAttribute("data-code");
         var hits = (fullState._jewHits || []).filter(function(h){ return h.marker.code === code; });
+        if (!hits.length) hits = jewishHits(window.__lastEnriched || []).filter(function(h){ return h.marker.code === code; });
         if (hits[0]) {
           fullState.selectedCode = code;
           showJewishDetailPanel("hmWorldMapFullDetail", hits[0]);

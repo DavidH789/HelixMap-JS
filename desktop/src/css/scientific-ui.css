@@ -1,0 +1,547 @@
+/* UI 2.0 / Phase 1. All skin changes scoped; Classic retains the original CSS. */
+html[data-hm-ui="scientific"].helix-light {
+  --bg-0:#f2f2fc; --panel:#fff; --panel-2:#f5f4fc;
+  --ink:#17192f; --ink-dim:#50536e; --ink-faint:#656982;
+  --line-soft:#e4e2f1; --line:#d9d5ed; --accent:#6546db; --cyan:#6546db;
+  --grad:linear-gradient(115deg,#6043dc,#7953ed);
+}
+html[data-hm-ui="scientific"]:not(.helix-light) {
+  --accent:#a796ff; --cyan:#a796ff; --grad:linear-gradient(115deg,#6549d9,#7953e0);
+}
+html[data-hm-ui="scientific"].helix-light body {background:radial-gradient(ellipse at 84% 0%,#e9e5ff 0,transparent 38%),var(--bg-0)}
+html[data-hm-ui="scientific"] .hmNav {gap:3px;padding:16px 12px; background:var(--panel);backdrop-filter:none}
+html[data-hm-ui="scientific"] .hmNavBrand {padding:6px 5px 16px;margin-bottom:8px}
+html[data-hm-ui="scientific"] .hmNavBrand .helixBrandName {color:var(--ink)!important;background:none;font-size:1.16rem!important}
+html[data-hm-ui="scientific"] .hmNavBrand .tagline {font-size:.61rem;letter-spacing:.035em;line-height:1.45}
+html[data-hm-ui="scientific"] .hmNavItem {flex-shrink:0;min-height:38px;padding:8px 10px;gap:9px;border-radius:9px;font-size:.82rem;color:var(--ink);transform:none}
+html[data-hm-ui="scientific"] .hmNavItem:hover {background:var(--panel-2);transform:none}
+html[data-hm-ui="scientific"] .hmNavItem.active {background:var(--grad);border-color:transparent;color:#fff!important;box-shadow:0 3px 9px #6043dc33}
+html[data-hm-ui="scientific"] .hmNavItem.active .navIcon svg {stroke:#fff}
+html[data-hm-ui="scientific"] .hmNavSubItem {padding-left:22px!important;font-size:.76rem!important;min-height:36px}
+html[data-hm-ui="scientific"] .hmNavItem span:last-child {min-width:0;overflow-wrap:anywhere;line-height:1.25}
+html[data-hm-ui="scientific"] .hmNavSep {margin:7px 0}
+html[data-hm-ui="scientific"] .hmStoryCard {border:1px solid var(--line-soft);background:var(--panel-2);box-shadow:none;border-radius:12px}
+html[data-hm-ui="scientific"] .hmTopbar {background:var(--panel);backdrop-filter:none;border-color:var(--line-soft)}
+html[data-hm-ui="scientific"] .hmCommandSearchBox {border-radius:12px}
+html[data-hm-ui="scientific"] .hmSectionHero {background:linear-gradient(110deg,var(--panel-2),color-mix(in srgb,var(--accent) 10%,var(--panel)));border-radius:13px}
+html[data-hm-ui="scientific"].helix-light :is(.card,.hmOvCard,.hmStatCard) {background:var(--panel);border-color:var(--line-soft);box-shadow:0 4px 16px #33256509}
+html[data-hm-ui="scientific"] .hmMain>.uxPanel>.card,html[data-hm-ui="scientific"] .hmMain>.card {border-radius:15px}
+html[data-hm-ui="scientific"] .hmWorldControls {border:1px solid var(--line-soft)}
+html[data-hm-ui="scientific"] #pcaSvg {background:var(--panel);border:1px solid var(--line-soft);border-radius:12px}
+html[data-hm-ui="scientific"].helix-compact .hmNavItem {min-height:34px;padding-block:6px}
+/* The switch itself stays visible in both skins. */
+.hmAppearanceChoices {display:flex;flex-wrap:wrap;gap:4px;padding:4px;border:1px solid var(--line-soft);border-radius:10px;background:var(--panel-2)}
+.hmAppearanceChoices button {font:inherit;font-size:.78rem;font-weight:650;cursor:pointer;padding:7px 11px;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--ink)}
+.hmAppearanceChoices button[aria-pressed="true"] {background:var(--grad);color:#fff}
+.hmAppearanceChoices button:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+@media(max-width:700px){#hmAppearanceRow{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){html[data-hm-ui="scientific"] .hmNavItem{transition:none}}
+
+/* UI 2.0 / Phase 3 — workspace. No navigation markup or scientific code changes. */
+@media screen {
+html[data-hm-ui="scientific"] .hmApp {grid-template-columns:232px minmax(0,1fr);align-items:start}
+html[data-hm-ui="scientific"] .hmNav {grid-column:1;grid-row:1 / -1;align-self:start;height:100vh;height:100dvh;min-height:0;gap:3px;padding:18px 12px 12px;scrollbar-gutter:stable}
+html[data-hm-ui="scientific"] .hmNavBrand {flex:none;gap:9px;padding:4px 4px 15px;margin-bottom:9px}
+html[data-hm-ui="scientific"] .hmNavBrand .logoMark {flex:0 0 36px;width:36px;height:36px}
+html[data-hm-ui="scientific"] .hmNavBrand .helixBrandName {font-size:1.06rem!important;letter-spacing:-.035em}
+html[data-hm-ui="scientific"] .hmNavItem {position:relative;gap:9px;min-height:39px;padding:7px 10px;border:1px solid transparent;font-size:.82rem;font-weight:600;line-height:1.25;text-align:left}
+html[data-hm-ui="scientific"] .hmNavItem .navIcon {width:20px;height:20px;color:var(--ink-faint)}
+html[data-hm-ui="scientific"] .hmNavItem .navIcon svg {width:17px;height:17px}
+html[data-hm-ui="scientific"] .hmNavItem.active .navIcon {color:#fff}
+html[data-hm-ui="scientific"] .hmNavItem:focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
+html[data-hm-ui="scientific"] .hmNavSubItem {margin-left:10px;width:calc(100% - 10px);padding-left:17px!important;min-height:35px;font-size:.76rem!important}
+html[data-hm-ui="scientific"] .hmNavSubItem::before {content:"";position:absolute;left:6px;top:0;bottom:50%;width:7px;border-left:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0 0 0 4px;pointer-events:none}
+html[data-hm-ui="scientific"] .hmNavSubItem.active::before {border-color:#ffffffa0}
+html[data-hm-ui="scientific"] .hmNavSep {flex:0 0 1px;margin:6px 5px}
+html[data-hm-ui="scientific"] .hmNavFooter {flex:none;padding-top:8px;border:0}
+html[data-hm-ui="scientific"] .hmStoryCard {display:grid;grid-template-columns:30px minmax(0,1fr);column-gap:8px;padding:10px;text-align:left}
+html[data-hm-ui="scientific"] .hmStoryArt {grid-row:1 / 3;margin:0;align-self:center}
+html[data-hm-ui="scientific"] .hmStoryArt svg {width:30px;height:30px;display:block}
+html[data-hm-ui="scientific"] .hmStoryCard b {font-size:.73rem;margin:0 0 3px}
+html[data-hm-ui="scientific"] .hmStoryCard span {font-size:.67rem}
+html[data-hm-ui="scientific"] .hmTopbar {padding:10px 20px;gap:10px;min-width:0;justify-content:flex-start}
+html[data-hm-ui="scientific"] .hmTopControls {margin-left:auto}
+html[data-hm-ui="scientific"] .hmMain {padding:22px clamp(18px,2vw,32px) 60px;min-width:0}
+html[data-hm-ui="scientific"] .hmRight {min-width:0;padding:18px 12px 32px;background:var(--panel);height:auto;max-height:calc(100vh - 120px);position:sticky;top:120px;align-self:start}
+html[data-hm-ui="scientific"] .hmRightCard {border-radius:12px;padding:13px;box-shadow:none}
+html[data-hm-ui="scientific"] .hmSectionHero {padding:19px 21px;margin-bottom:16px}
+html[data-hm-ui="scientific"].helix-compact .hmNavItem {min-height:32px;padding-block:5px}
+html[data-hm-ui="scientific"].helix-compact .hmNavSubItem {min-height:30px}
+@media (min-width:1280px) {
+ html[data-hm-ui="scientific"] .hmApp {grid-template-columns:232px minmax(0,1fr) 248px}
+ html[data-hm-ui="scientific"].helix-home-active .hmApp {grid-template-columns:232px minmax(0,1fr)}
+}
+@media (min-width:1600px) {
+ html[data-hm-ui="scientific"] .hmApp {grid-template-columns:248px minmax(0,1fr) 270px}
+ html[data-hm-ui="scientific"].helix-home-active .hmApp {grid-template-columns:248px minmax(0,1fr)}
+}
+@media (max-height:820px) {
+ html[data-hm-ui="scientific"] .hmNav {padding-top:10px;gap:2px}
+ html[data-hm-ui="scientific"] .hmNavBrand {padding-bottom:9px;margin-bottom:4px}
+ html[data-hm-ui="scientific"] .hmNavItem {min-height:34px;padding-block:5px}
+ html[data-hm-ui="scientific"] .hmNavSubItem {min-height:32px}
+ html[data-hm-ui="scientific"] .hmNavFooter {margin-top:4px;padding-top:2px}
+}
+}
+
+/* UI 2.0 / Phase 4 — PCA presentation only */
+html[data-hm-ui="scientific"] #pcaCard {min-width:0;padding:clamp(12px,1.6vw,24px)}
+html[data-hm-ui="scientific"] #pcaCard > .modeTabs {width:100%;box-sizing:border-box;flex-wrap:wrap;overflow:visible;gap:5px}
+html[data-hm-ui="scientific"] #pcaCard .modeTab {white-space:normal;text-align:center;min-height:34px}
+html[data-hm-ui="scientific"] #pcaCard > .hmInlineStyle39 {padding:0;border:1px solid var(--line-soft);border-radius:14px;background:var(--panel);overflow:auto}
+html[data-hm-ui="scientific"] #pcaSvg {display:block;width:100%;height:auto;min-width:540px;box-sizing:border-box;padding:0;border:0!important;aspect-ratio:auto}
+html[data-hm-ui="scientific"] #pcaSvg .hmPcaPopulationLabel {paint-order:stroke;stroke:var(--panel);stroke-width:3px;stroke-linejoin:round;pointer-events:none}
+html[data-hm-ui="scientific"] #pcaSvg .hmPcaNearestLabel {font-weight:750}
+html[data-hm-ui="scientific"] #pcaLegend {justify-content:flex-start;gap:6px;padding:10px;border:1px solid var(--line-soft);border-radius:12px;background:var(--panel-2)}
+html[data-hm-ui="scientific"] #pcaLegend .auditBtn.active {border-color:var(--accent);color:var(--ink);background:color-mix(in srgb,var(--accent) 16%,var(--panel))}
+html[data-hm-ui="scientific"] #pcaVarBars {gap:8px;margin:14px 0}
+html[data-hm-ui="scientific"] #pcaVarBars > div {background:var(--panel-2)!important;color:var(--ink)!important;border-radius:11px!important;padding:10px!important}
+html[data-hm-ui="scientific"] #pcaVarBars > div > div:last-child > div {background:var(--accent)!important}
+html[data-hm-ui="scientific"] #pcaNearestTable {overflow-x:auto;border:1px solid var(--line-soft);border-radius:12px;padding:12px;background:var(--panel)}
+html[data-hm-ui="scientific"] #pcaNearestTable .sigTable {width:100%;min-width:420px}
+html[data-hm-ui="scientific"] #pcaNearestTable .sigTable td:nth-child(2) {color:var(--ink)!important}
+html[data-hm-ui="scientific"] #pcaNearestTable .sigTable td:nth-child(2) div {color:var(--ink-dim)!important}
+html[data-hm-ui="scientific"] #pcaNote {line-height:1.6;padding:10px 12px;background:var(--panel-2);border-radius:10px}
+html[data-hm-ui="scientific"] #pcaUserStability {border-radius:12px}
+
+/* UI 2.0 / Phase 5 — Genetic signal map. Keep the renderer's palette, legend,
+   map geometry and layer data intact. Classic does not inherit this layout. */
+@media screen {
+  html[data-hm-ui="scientific"] #uxPanel-worldmap .hmWorldFullCard {
+    padding:clamp(14px,1.5vw,24px);min-width:0;container-type:inline-size;
+  }
+  html[data-hm-ui="scientific"] #uxPanel-worldmap .hmWorldFullCard > .hmOvCardHead {
+    position:relative;display:block;padding:19px 22px;margin:0 0 14px;
+    border:1px solid var(--line-soft);border-radius:14px;overflow:hidden;
+    background:linear-gradient(110deg,var(--panel-2) 20%,color-mix(in srgb,var(--accent) 12%,var(--panel)));
+  }
+  html[data-hm-ui="scientific"] #uxPanel-worldmap .hmOvCardHead h2 {font-size:clamp(1.4rem,2vw,1.85rem);letter-spacing:-.035em}
+  html[data-hm-ui="scientific"] #uxPanel-worldmap .hmWorldControls {gap:6px;padding:8px!important;margin-bottom:12px;background:var(--panel-2)!important}
+  html[data-hm-ui="scientific"] #uxPanel-worldmap .hmWorldControls .auditBtn {
+    min-height:36px;padding:7px 10px;border:1px solid var(--line-soft)!important;background:var(--panel)!important;color:var(--ink)!important;font-size:.78rem;
+  }
+  html[data-hm-ui="scientific"] #uxPanel-worldmap .hmMapLayerToggle {margin:0 0 0 auto;padding:3px;gap:3px;border:1px solid var(--line-soft);border-radius:11px;background:var(--panel)}
+  html[data-hm-ui="scientific"] #uxPanel-worldmap .hmMapLayerToggle .modeTab {min-height:30px;padding:5px 12px;border:1px solid transparent!important;background:transparent!important;color:var(--ink-dim)!important;white-space:normal}
+  html[data-hm-ui="scientific"] #uxPanel-worldmap .hmMapLayerToggle .modeTab.active {background:var(--grad)!important;color:#fff!important;box-shadow:none}
+  html[data-hm-ui="scientific"] #uxPanel-worldmap :is(.auditBtn,.modeTab,.hmJewListBtn):focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
+  html[data-hm-ui="scientific"] #uxPanel-worldmap .hmWorldControls .auditBtn:hover {border-color:var(--accent)!important;background:var(--panel-2)!important}
+  html[data-hm-ui="scientific"] #uxPanel-worldmap .hmWorldFullLayout {grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
+  html[data-hm-ui="scientific"] #uxPanel-worldmap .hmWorldFullLayout > div {min-width:0}
+  html[data-hm-ui="scientific"] #uxPanel-worldmap .hmWorldFullLayout > div:last-child {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
+  html[data-hm-ui="scientific"] #hmWorldMapFullSvg {box-sizing:border-box;aspect-ratio:1200 / 620;min-width:0;box-shadow:none;cursor:grab}
+  html[data-hm-ui="scientific"] #hmWorldMapFullSvg:active {cursor:grabbing}
+  html[data-hm-ui="scientific"].helix-light #hmWorldMapFullSvg {background:#c5ddf2!important}
+  html[data-hm-ui="scientific"].helix-light #hmWorldMapFullSvg path.hmCountryPath {stroke:rgba(58,71,112,.26)}
+  html[data-hm-ui="scientific"] #hmWorldMapFullHint {margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--panel-2);color:var(--ink-dim);line-height:1.55}
+  html[data-hm-ui="scientific"] #uxPanel-worldmap .hmWorldLegend {flex-wrap:wrap;width:fit-content;max-width:100%;padding:8px 12px;border:1px solid var(--line-soft);border-radius:11px;background:var(--panel);font-size:.77rem;box-sizing:border-box}
+  html[data-hm-ui="scientific"] #uxPanel-worldmap .hmWorldLegendBar {width:clamp(100px,15vw,180px);max-width:100%;height:11px}
+  html[data-hm-ui="scientific"] #hmWorldMapFullLegend > span:last-child {color:var(--ink-dim)!important;font-variant-numeric:tabular-nums}
+  html[data-hm-ui="scientific"] #uxPanel-worldmap .hmWorldDetail {position:static;max-height:none;margin:0!important;padding:14px;border-radius:13px;background:var(--panel)!important;border:1px solid var(--line-soft)!important;box-shadow:none;overflow-wrap:anywhere}
+  html[data-hm-ui="scientific"] #uxPanel-worldmap .hmWorldDetail > b {display:inline;font-size:.9rem;color:var(--ink)}
+  html[data-hm-ui="scientific"] #uxPanel-worldmap .hmWorldDetail .note {line-height:1.55;color:var(--ink-dim)}
+  html[data-hm-ui="scientific"] #uxPanel-worldmap .sigTable {font-size:.78rem;margin-bottom:0}
+  html[data-hm-ui="scientific"] #uxPanel-worldmap .sigTable :is(th,td):last-child {text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  html[data-hm-ui="scientific"] #uxPanel-worldmap .hmMapSearch {margin:12px 0 6px;padding:10px 11px;border-radius:9px;font:inherit;font-size:.8rem}
+  html[data-hm-ui="scientific"] #uxPanel-worldmap .hmMapSearch:focus {border-color:var(--accent);outline:2px solid color-mix(in srgb,var(--accent) 25%,transparent);outline-offset:1px}
+  html[data-hm-ui="scientific"] #uxPanel-worldmap .hmWorldNationList {max-height:340px;scrollbar-width:thin;scrollbar-gutter:stable}
+  html[data-hm-ui="scientific"] #uxPanel-worldmap .hmJewListBtn {padding:9px 7px;gap:8px;min-height:36px;border-radius:6px}
+  html[data-hm-ui="scientific"] #uxPanel-worldmap .hmJewListBtn > span {min-width:0;overflow-wrap:anywhere}
+  html[data-hm-ui="scientific"] #uxPanel-worldmap .hmJewListBtn > b {color:var(--accent);white-space:nowrap}
+  html[data-hm-ui="scientific"] #uxPanel-worldmap .hmJewListBtn:is(:hover,.active) {background:color-mix(in srgb,var(--accent) 10%,var(--panel))}
+  html[data-hm-ui="scientific"] #hmWorldMapFullTooltip {border-radius:9px;max-width:min(260px,95%);white-space:normal;overflow-wrap:anywhere}
+  @container (min-width:850px) {
+    html[data-hm-ui="scientific"] #uxPanel-worldmap .hmWorldFullLayout {grid-template-columns:minmax(0,1fr) minmax(248px,29%)}
+    html[data-hm-ui="scientific"] #uxPanel-worldmap .hmWorldFullLayout > div:last-child {grid-template-columns:minmax(0,1fr)}
+  }
+  @container (max-width:550px) {
+    html[data-hm-ui="scientific"] #uxPanel-worldmap .hmWorldFullLayout > div:last-child {grid-template-columns:minmax(0,1fr)}
+    html[data-hm-ui="scientific"] #uxPanel-worldmap .hmMapLayerToggle {margin-left:0}
+  }
+  /* Dedicated map uses the available width. Keep the global report/actions
+     rail accessible below it instead of reserving a third narrow column. */
+  @media (min-width:1280px) {
+    html[data-hm-ui="scientific"] #hmApp:has(#uxPanel-worldmap.active) {grid-template-columns:232px minmax(0,1fr);grid-template-rows:auto auto 1fr}
+    html[data-hm-ui="scientific"] #hmApp:has(#uxPanel-worldmap.active) > .hmMain {grid-row:2;padding-bottom:20px}
+    html[data-hm-ui="scientific"] #hmApp:has(#uxPanel-worldmap.active) > #hmRight {grid-column:2;grid-row:3;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;position:static;max-height:none;overflow:visible;background:transparent;border:0;padding:0 clamp(18px,2vw,32px) 32px}
+    html[data-hm-ui="scientific"] #hmApp:has(#uxPanel-worldmap.active) > #hmRight > .hmRightCard {margin:0;min-width:0}
+  }
+  @media (min-width:1600px) {
+    html[data-hm-ui="scientific"] #hmApp:has(#uxPanel-worldmap.active) {grid-template-columns:248px minmax(0,1fr)}
+  }
+}
+@media screen {
+  /* The dedicated map already has its own hero; avoid showing the overview's
+     decorative welcome banner again while keeping the real analysis stats. */
+  html[data-hm-ui="scientific"] #hmApp:has(#uxPanel-worldmap.active) #hmWelcome {display:none!important}
+}
+
+/* UI 2.0 / Phase 6 — real settings, shared controls and accessible presentation. */
+@media screen {
+  html[data-hm-text="large"] {font-size:112.5%}
+  #uxPanel-settings [hidden] {display:none!important}
+  #uxPanel-settings .hmSettingsWorkspace {min-width:0}
+  #uxPanel-settings .hmSettingsHero {margin-bottom:16px}
+  #uxPanel-settings .hmSettingsHero h2 {font-size:1.65rem;margin:5px 0 6px}
+  #uxPanel-settings .hmSettingsHero p {margin:0;line-height:1.55}
+  #uxPanel-settings .hmSettingsEyebrow {color:var(--accent);font-size:.68rem;font-weight:750;letter-spacing:.10em}
+  #uxPanel-settings .hmSettingsSearchBar {display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 14px}
+  #uxPanel-settings .hmSettingsSearchBar label {font-size:.78rem;font-weight:650;color:var(--ink)}
+  #hmSettingsSearch {flex:1 1 160px;min-width:0;width:auto;padding:9px 12px;border:1px solid var(--line-soft);border-radius:9px;background:var(--panel);color:var(--ink);font:inherit;font-size:.83rem}
+  #hmSettingsSearch:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+  #uxPanel-settings .hmSettingsGrid {display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
+  #uxPanel-settings .hmSettingsGroup {min-width:0;padding:0 0 12px;border-bottom:1px solid var(--line-soft)}
+  #uxPanel-settings .hmSettingsGroupHead {display:flex;align-items:center;gap:9px;padding:10px 0;margin:0 0 3px}
+  #uxPanel-settings .hmSettingsGroupHead h3 {font-size:1rem;color:var(--ink);margin:0 0 3px}
+  #uxPanel-settings .hmSettingsGroupHead p {color:var(--ink-dim);font-size:.75rem;line-height:1.45;margin:0}
+  #uxPanel-settings .hmSettingsNumber {display:grid;place-items:center;flex:0 0 33px;height:33px;border-radius:9px;color:var(--accent);background:var(--panel-2);font-size:.78rem;font-weight:750}
+  #uxPanel-settings .hmSettingsRow {min-width:0;gap:9px 14px;flex-wrap:wrap;align-items:center}
+  #uxPanel-settings .hmSettingsRow > div:first-child {flex:1 1 155px;min-width:0;overflow-wrap:anywhere}
+  #uxPanel-settings .hmSettingsRow > :not(:first-child) {max-width:100%;min-width:0}
+  #uxPanel-settings .hmSettingsRow span {line-height:1.45}
+  #uxPanel-settings .hmSettingsRow :is(.langToggle,.modeToggle,.hmInlineStyle115) {flex-wrap:wrap}
+  #uxPanel-settings .hmSettingsRow select {max-width:100%}
+  #uxPanel-settings .hmSettingsCheck {display:flex;align-items:center;gap:7px;font-size:.8rem;color:var(--ink);cursor:pointer}
+  #uxPanel-settings .hmSettingsCheck input {accent-color:var(--accent);width:17px;height:17px}
+  #hmSettingsFeedback:empty {display:none}
+  html[data-hm-ui="scientific"] #uxPanel-settings .hmSettingsWorkspace {container-type:inline-size;padding:clamp(14px,1.7vw,24px)}
+  html[data-hm-ui="scientific"] #uxPanel-settings .hmSettingsHero {border-radius:14px;border:1px solid var(--line-soft);padding:18px 20px;background:linear-gradient(112deg,var(--panel-2),color-mix(in srgb,var(--accent) 12%,var(--panel)))}
+  html[data-hm-ui="scientific"] #uxPanel-settings .hmSettingsGroup {border:1px solid var(--line-soft);border-radius:13px;background:var(--panel);padding:12px 15px;box-shadow:0 3px 12px #17103408}
+  html[data-hm-ui="scientific"] #uxPanel-settings .hmSettingsGroupHead {padding:3px 0 12px;border-bottom:1px solid var(--line-soft)}
+  html[data-hm-ui="scientific"] #uxPanel-settings .hmSettingsNumber {background:color-mix(in srgb,var(--accent) 12%,var(--panel));}
+  html[data-hm-ui="scientific"] #uxPanel-settings .hmSettingsRow {padding:12px 0}
+  html[data-hm-ui="scientific"].helix-compact #uxPanel-settings .hmSettingsRow {padding:8px 0}
+  html[data-hm-ui="scientific"] #uxPanel-settings :is(.langToggle,.modeToggle) {border-radius:9px}
+  html[data-hm-ui="scientific"] #uxPanel-settings .hmSettingsRow :is(.langBtn,.modeBtn,.auditBtn,.hmAppearanceChoices button) {min-height:30px;white-space:normal}
+  @container (min-width:920px) {
+    html[data-hm-ui="scientific"] #uxPanel-settings .hmSettingsGrid {grid-template-columns:repeat(2,minmax(0,1fr))}
+    html[data-hm-ui="scientific"] #uxPanel-settings .hmSettingsGroup:first-child {grid-row:span 2}
+  }
+  @media (min-width:1280px) {
+    html[data-hm-ui="scientific"] #hmApp:has(#uxPanel-settings.active) {grid-template-columns:232px minmax(0,1fr);grid-template-rows:auto auto 1fr}
+    html[data-hm-ui="scientific"] #hmApp:has(#uxPanel-settings.active) > .hmMain {grid-row:2;padding-bottom:20px}
+    html[data-hm-ui="scientific"] #hmApp:has(#uxPanel-settings.active) > #hmRight {grid-column:2;grid-row:3;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;position:static;max-height:none;overflow:visible;background:transparent;border:0;padding:0 clamp(18px,2vw,32px) 32px}
+    html[data-hm-ui="scientific"] #hmApp:has(#uxPanel-settings.active) > #hmRight > .hmRightCard {margin:0;min-width:0}
+  }
+  @media (min-width:1600px) {
+    html[data-hm-ui="scientific"] #hmApp:has(#uxPanel-settings.active) {grid-template-columns:248px minmax(0,1fr)}
+  }
+  html[data-hm-motion="reduced"] :is(.uxPanel.active,.barFill,.stageFade.stageIn .barFill,.pcaYouGlow,.contBlob) {animation:none!important}
+  html[data-hm-motion="reduced"] :is(.hmNavItem,.hmOvLink,.hmOvQuickCard,.hmRightBtn,.stageFade,#pcaSvg,.hmRefPopCard) {transition:none!important}
+  @media (prefers-reduced-motion:reduce) {
+    html[data-hm-motion="system"] :is(.uxPanel.active,.barFill,.stageFade.stageIn .barFill,.pcaYouGlow,.contBlob) {animation:none!important}
+    html[data-hm-motion="system"] :is(.hmNavItem,.hmOvLink,.hmOvQuickCard,.hmRightBtn,.stageFade,#pcaSvg,.hmRefPopCard) {transition:none!important}
+  }
+}
+
+/* UI 2.0 / Phase 7 — existing modules, presentation only. No new data or controls. */
+@media screen {
+  html[data-hm-ui="scientific"].helix-home-active .hmHome {max-width:1340px;grid-template-columns:minmax(0,1fr) minmax(220px,27%);gap:18px}
+  html[data-hm-ui="scientific"] .hmHomeMain {min-width:0;container:hm-home / inline-size}
+  html[data-hm-ui="scientific"] .hmHomeHero {padding:clamp(18px,3vw,34px);margin-bottom:16px;background:linear-gradient(120deg,var(--panel),color-mix(in srgb,var(--accent) 13%,var(--panel)));border-radius:17px}
+  html[data-hm-ui="scientific"] .hmHeroMountains {opacity:.32}
+  html[data-hm-ui="scientific"] .hmHeroDna {opacity:.4;right:2%;top:3%;width:min(22%,140px)}
+  html[data-hm-ui="scientific"] .hmHomeLead {max-width:64ch;line-height:1.6}
+  html[data-hm-ui="scientific"] .hmGradText {background-image:linear-gradient(115deg,var(--accent),#9675eb)}
+  html[data-hm-ui="scientific"] .hmHomeFeatures {grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:18px}
+  html[data-hm-ui="scientific"] .hmHomeFeat {min-width:0;padding:13px;background:var(--panel);border:1px solid var(--line-soft);border-radius:11px;overflow-wrap:anywhere}
+  html[data-hm-ui="scientific"] .hmHomeFeat b {font-size:.88rem}
+  html[data-hm-ui="scientific"] .hmHomeFeat span {color:var(--ink-dim);font-size:.78rem}
+  html[data-hm-ui="scientific"] .hmHomeDropCard .drop {min-height:225px;border-color:color-mix(in srgb,var(--accent) 48%,var(--line));background:var(--panel)!important}
+  html[data-hm-ui="scientific"] .hmHomeDropCard .drop:is(:hover,.dragover) {border-color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,var(--panel))!important}
+  html[data-hm-ui="scientific"] :is(.hmHomeQuick,.hmHomeSideCard,.hmHomeTrust>div) {background:var(--panel);border-color:var(--line-soft);border-radius:13px;box-shadow:0 3px 12px #17103408}
+  html[data-hm-ui="scientific"] .hmHomeSideCard {padding:15px;margin-bottom:12px}
+  html[data-hm-ui="scientific"] .hmHomeTrust {gap:8px;margin:14px 0}
+  html[data-hm-ui="scientific"] .hmHomeTrust>div {min-width:0;padding:12px;overflow-wrap:anywhere}
+  html[data-hm-ui="scientific"] .hmHomeQuick {padding:16px}
+  html[data-hm-ui="scientific"] .hmStepNum {background:var(--grad)}
+  html[data-hm-ui="scientific"] .hmFmtBadge {background:color-mix(in srgb,var(--accent) 12%,var(--panel));color:var(--accent)}
+  @container hm-home (min-width:760px) {
+    html[data-hm-ui="scientific"] .hmHomeFeatures {grid-template-columns:repeat(4,minmax(0,1fr))}
+  }
+  @container hm-home (max-width:470px) {
+    html[data-hm-ui="scientific"] .hmHomeTrust {grid-template-columns:minmax(0,1fr)}
+    html[data-hm-ui="scientific"] .hmHomeSteps {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+    html[data-hm-ui="scientific"] .hmStepArrow {display:none}
+  }
+  @media(max-width:1000px) {
+    html[data-hm-ui="scientific"].helix-home-active .hmHome {grid-template-columns:minmax(0,1fr)}
+    html[data-hm-ui="scientific"] .hmHomeSide {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px;align-items:start}
+    html[data-hm-ui="scientific"] .hmHomeSideCard {margin:0}
+  }
+
+  /* Let content width, not display resolution, determine the layout. */
+  html[data-hm-ui="scientific"] :is(#resultsCard,#popCard,#uxPanel-matching>.card,#uxPanel-snp>.card,#uxPanel-refpanel>.card,#uxPanel-gcie>.card,#uxPanel-harmony>.card,#uxPanel-compare>.card,#uxPanel-reports>.card) {min-width:0;container:hm-module / inline-size;padding:clamp(14px,1.6vw,24px)}
+  html[data-hm-ui="scientific"] :is(.hmRefHero,.hmGcieHero,.hmHarmonyHero) {padding:16px 18px;margin-bottom:15px;border:1px solid var(--line-soft);border-radius:13px;background:linear-gradient(112deg,var(--panel-2),color-mix(in srgb,var(--accent) 12%,var(--panel)))}
+  html[data-hm-ui="scientific"] :is(#uxPanel-matching,#uxPanel-snp,#uxPanel-compare,#uxPanel-reports)>.card>h2,
+  html[data-hm-ui="scientific"] #popCard>h2 {font-size:clamp(1.3rem,2vw,1.7rem);letter-spacing:-.035em;color:var(--ink);margin:0;padding:15px 16px 6px;border:1px solid var(--line-soft);border-bottom:0;border-radius:13px 13px 0 0;background:var(--panel-2)}
+  html[data-hm-ui="scientific"] :is(#uxPanel-matching,#uxPanel-snp,#uxPanel-compare,#uxPanel-reports)>.card>h2+p {margin:0 0 16px;padding:0 16px 14px;border:1px solid var(--line-soft);border-top:0;border-radius:0 0 13px 13px;background:var(--panel-2);color:var(--ink-dim);line-height:1.55}
+  html[data-hm-ui="scientific"] #popCard>h2 {border:1px solid var(--line-soft);border-radius:13px;padding:13px 16px}
+  html[data-hm-ui="scientific"] :is(.hmEmptyState,.hmOvMuted) {background:var(--panel-2);border-color:var(--line);color:var(--ink-dim);line-height:1.55}
+  html[data-hm-ui="scientific"] :is(.hmOvLink,.hmGcieLink,.hmGcieTextButton) {color:var(--accent);font-weight:650;white-space:normal}
+  html[data-hm-ui="scientific"] :is(.hmOvLink,.hmGcieLink,.hmGcieTextButton):focus-visible {outline:2px solid var(--accent);outline-offset:3px}
+  html[data-hm-ui="scientific"] .hmOvQuickCard {background:var(--panel-2);border:1px solid var(--line-soft);min-width:0;overflow-wrap:anywhere}
+  html[data-hm-ui="scientific"] .hmOvQuickCard b {color:var(--ink)}
+  html[data-hm-ui="scientific"] #hmOvGrid {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  html[data-hm-ui="scientific"] #hmOvBottomGrid {grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  html[data-hm-ui="scientific"] #hmOvQuickLinks .hmOvQuickRow {gap:8px}
+  html[data-hm-ui="scientific"] .hmOvCard {min-width:0;padding:14px;border-radius:13px}
+  html[data-hm-ui="scientific"] .hmOvCardHead {gap:4px}
+  html[data-hm-ui="scientific"] #hmOvEthTableWrap {max-width:100%;overflow:auto}
+  html[data-hm-ui="scientific"] #hmOvMap .modeTabs {flex-wrap:wrap;width:100%;box-sizing:border-box}
+  html[data-hm-ui="scientific"] #hmOvMap #contMap {min-height:180px}
+  html[data-hm-ui="scientific"] #popCard>.modeTabs {flex-wrap:wrap;max-width:100%}
+  html[data-hm-ui="scientific"] #popCard :is(#admixView,#oracleView,#nnlsBlock,#nationBlock,#afrAffinity,.hmExploreTools) {min-width:0;max-width:100%;overflow-x:auto}
+  html[data-hm-ui="scientific"] #popCard :is(#nnlsBlock,#nationBlock,#afrAffinity,.hmExploreTools) {border-radius:12px;border-color:var(--line-soft)}
+  html[data-hm-ui="scientific"] #hmMatchingList {overflow-x:auto;max-width:100%}
+  html[data-hm-ui="scientific"] .hmMatchTable {min-width:460px;font-variant-numeric:tabular-nums}
+  html[data-hm-ui="scientific"] .hmMatchTable th {background:var(--panel-2);color:var(--ink-dim)}
+  html[data-hm-ui="scientific"] .hmMatchTable :is(th,td) {padding:10px 11px;border-bottom:1px solid var(--line-soft)}
+  html[data-hm-ui="scientific"] .hmMatchTable tbody tr:hover {background:color-mix(in srgb,var(--accent) 6%,var(--panel))}
+  html[data-hm-ui="scientific"] .hmMatchRankBadge.top {background:var(--grad);color:#fff}
+  html[data-hm-ui="scientific"] #uxPanel-snp .hmStatRow {grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+  html[data-hm-ui="scientific"] #uxPanel-snp .hmStatCard {min-width:0;padding:12px;overflow-wrap:anywhere;background:var(--panel-2)}
+  html[data-hm-ui="scientific"] #uxPanel-snp .hmStatCard b {font-variant-numeric:tabular-nums;color:var(--ink)}
+  html[data-hm-ui="scientific"] #uxPanel-snp .hmSnpCovTrack {margin:14px 0;height:12px;background:var(--panel-2);border:1px solid var(--line-soft)}
+  html[data-hm-ui="scientific"] #hmSnpNote {line-height:1.55;padding:10px 12px;border-radius:10px;background:var(--panel-2)}
+  html[data-hm-ui="scientific"] .hmRefMetric {background:var(--panel-2);border-radius:12px;min-width:0;overflow-wrap:anywhere}
+  html[data-hm-ui="scientific"] .hmRefBrowse {padding:14px;border:1px solid var(--line-soft);border-radius:13px}
+  html[data-hm-ui="scientific"] .hmRefSearch {background:var(--panel-2);border-radius:9px}
+  html[data-hm-ui="scientific"] .hmRefPopName {white-space:normal;overflow-wrap:anywhere}
+  html[data-hm-ui="scientific"] .hmRefPopCard {border-radius:10px}
+  html[data-hm-ui="scientific"] .hmGcieTabs {flex-wrap:wrap;overflow:visible}
+  html[data-hm-ui="scientific"] .hmGcieTabs button {flex:0 1 auto;white-space:normal;text-align:center}
+  html[data-hm-ui="scientific"] :is(.hmGcieStep,.hmGcieSourceCard,.hmGcieRegionCard,.hmHarmonyModule,.hmHarmonySimulator) {border-radius:12px;border-color:var(--line-soft)}
+  html[data-hm-ui="scientific"] .hmGcieStepNo {background:color-mix(in srgb,var(--accent) 12%,var(--panel));color:var(--accent)}
+  html[data-hm-ui="scientific"] :is(.hmGcieFilters,.hmGcieExploreGrid,.hmGcieSourceGrid,.hmGciePanelManifest,.hmHarmonyGrid)>* {min-width:0}
+  html[data-hm-ui="scientific"] .hmGcieFilters {grid-template-columns:repeat(3,minmax(0,1fr))}
+  html[data-hm-ui="scientific"] .hmGcieExploreGrid {grid-template-columns:repeat(2,minmax(0,1fr))}
+  html[data-hm-ui="scientific"] .hmGcieTableWrap {max-width:100%}
+  html[data-hm-ui="scientific"] .hmGcieCommunityRow {gap:8px;overflow-wrap:anywhere}
+  html[data-hm-ui="scientific"] .hmGcieHeroAction {max-width:100%}
+  html[data-hm-ui="scientific"] .hmGcieHeroAction .btn {white-space:normal}
+  html[data-hm-ui="scientific"] .hmHarmonyNotice {border-color:var(--line-soft);background:var(--panel-2)}
+  html[data-hm-ui="scientific"] .hmHarmonyModuleState {white-space:normal;max-width:100%;line-height:1.4}
+  html[data-hm-ui="scientific"] #hmCmpKitA:not(:empty) {padding:12px;background:var(--panel-2);border-radius:10px}
+  html[data-hm-ui="scientific"] #hmCmpResult {max-width:100%;overflow-x:auto}
+  html[data-hm-ui="scientific"] #uxPanel-reports .hmInlineStyle111 {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  html[data-hm-ui="scientific"] #uxPanel-reports .hmInlineStyle111>.btn {min-width:0;min-height:46px;white-space:normal;justify-content:center;text-align:center}
+  html[data-hm-ui="scientific"] #uxPanel-lab .labSectionLabel {color:var(--accent);letter-spacing:.08em}
+  html[data-hm-ui="scientific"] #uxPanel-lab .labBlock {min-width:0;border:1px solid var(--line-soft);border-radius:12px;background:var(--panel);padding:8px 12px;margin-bottom:10px;overflow-x:auto}
+  html[data-hm-ui="scientific"] #uxPanel-lab .labBlock>summary {padding:8px 2px;cursor:pointer;color:var(--ink);font-weight:650}
+  @container hm-module (max-width:690px) {
+    html[data-hm-ui="scientific"] :is(#hmOvGrid,#hmOvBottomGrid,.hmGcieExploreGrid,.hmGcieSourceGrid,.hmGciePanelManifest) {grid-template-columns:minmax(0,1fr)}
+    html[data-hm-ui="scientific"] #hmOvQuickLinks .hmOvQuickRow {grid-template-columns:minmax(0,1fr)}
+    html[data-hm-ui="scientific"] :is(.hmGcieHero,.hmHarmonyHero) {flex-direction:column;align-items:flex-start;gap:12px}
+    html[data-hm-ui="scientific"] .hmGcieHeroAction {justify-items:start}
+    html[data-hm-ui="scientific"] .hmGcieRunStatus {text-align:left}
+    html[data-hm-ui="scientific"] .hmGcieInlineDetail {position:static;max-height:none}
+    html[data-hm-ui="scientific"] :is(.hmGcieEvidenceGrid,#uxPanel-snp .hmStatRow) {grid-template-columns:repeat(2,minmax(0,1fr))}
+    html[data-hm-ui="scientific"] .hmGcieFilters {grid-template-columns:minmax(0,1fr)}
+    html[data-hm-ui="scientific"] .hmGciePanelManifest .hmGciePanelManifestNote {grid-column:auto}
+  }
+  @container hm-module (max-width:450px) {
+    html[data-hm-ui="scientific"] :is(.hmRefSources,.hmGcieGrid,.hmGcieRegionAtlas,.hmGcieProfileSections,.hmHarmonyGrid,#uxPanel-reports .hmInlineStyle111) {grid-template-columns:minmax(0,1fr)}
+    html[data-hm-ui="scientific"] .hmGcieConnectionControls {flex-direction:column;align-items:stretch}
+    html[data-hm-ui="scientific"] :is(.hmRefHero,.hmGcieProfileHead,.hmGcieNotice,.hmHarmonySectionHead) {flex-direction:column;align-items:flex-start}
+  }
+  /* Research workspaces benefit from full width, with global actions retained below. */
+  @media(min-width:1280px) {
+    html[data-hm-ui="scientific"] #hmApp:has(:is(#uxPanel-refpanel,#uxPanel-gcie,#uxPanel-harmony,#uxPanel-lab).active):not(:has(.hmHome:not(.hmHomeHidden))) {grid-template-columns:232px minmax(0,1fr);grid-template-rows:auto auto 1fr}
+    html[data-hm-ui="scientific"] #hmApp:has(:is(#uxPanel-refpanel,#uxPanel-gcie,#uxPanel-harmony,#uxPanel-lab).active):not(:has(.hmHome:not(.hmHomeHidden)))>.hmMain {grid-row:2;padding-bottom:20px}
+    html[data-hm-ui="scientific"] #hmApp:has(:is(#uxPanel-refpanel,#uxPanel-gcie,#uxPanel-harmony,#uxPanel-lab).active):not(:has(.hmHome:not(.hmHomeHidden)))>#hmRight {grid-column:2;grid-row:3;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;position:static;max-height:none;overflow:visible;background:transparent;border:0;padding:0 clamp(18px,2vw,32px) 32px}
+    html[data-hm-ui="scientific"] #hmApp:has(:is(#uxPanel-refpanel,#uxPanel-gcie,#uxPanel-harmony,#uxPanel-lab).active)>#hmRight>.hmRightCard {margin:0;min-width:0}
+  }
+  @media(min-width:1600px) {
+    html[data-hm-ui="scientific"] #hmApp:has(:is(#uxPanel-refpanel,#uxPanel-gcie,#uxPanel-harmony,#uxPanel-lab).active):not(:has(.hmHome:not(.hmHomeHidden))) {grid-template-columns:248px minmax(0,1fr)}
+  }
+}
+@media screen {
+  html[data-hm-ui="scientific"] #hmOvCompareBody {min-width:0;overflow-x:auto}
+  html[data-hm-ui="scientific"] #hmOvCompareBody .hmMatchTable {min-width:0}
+  html[data-hm-ui="scientific"] #hmOvCompareBody .hmMatchSimCell {min-width:100px}
+  html[data-hm-ui="scientific"] .hmMatchTable td.hmOvMuted {background:transparent;border:0;border-bottom:1px solid var(--line-soft);border-radius:0}
+}
+
+/* Build 007 QA: match the Electron minimum window width in Scientific mode.
+   Classic keeps its original desktop layout and 1100px floor. */
+@media screen and (min-width: 901px) and (max-width: 1099px) {
+  html[data-hm-ui="scientific"] .hmApp {min-width:0;grid-template-columns:200px minmax(0,1fr)}
+  html[data-hm-ui="scientific"].helix-home-active .hmApp {grid-template-columns:200px minmax(0,1fr)}
+  html[data-hm-ui="scientific"] .hmTopbar {flex-wrap:wrap;padding-inline:12px}
+  html[data-hm-ui="scientific"] .hmTopControls {flex-wrap:wrap;min-width:0}
+  html[data-hm-ui="scientific"] .hmMain {padding-inline:14px}
+  html[data-hm-ui="scientific"] #pcaSvg {min-width:0}
+}
+
+/* Build 008 — actual two-column analytical workspaces, not a reskin only. */
+.hm008Only{display:none!important}
+.hmPcaWorkspace,.hmPcaInspector,.hmPcaChartColumn{display:contents}
+html[data-hm-ui="scientific"] .hm008Only{display:block!important}
+html[data-hm-ui="scientific"] :is(#pcaCard,.hmWorldFullCard){container-type:inline-size;padding:clamp(12px,1.4vw,20px)}
+html[data-hm-ui="scientific"] :is(#pcaCard,.hmWorldFullCard) .hmSectionHero{position:relative;isolation:isolate;min-height:88px;padding:17px 22px 17px 70px!important;margin:0 0 12px!important;background:linear-gradient(105deg,var(--panel),color-mix(in srgb,var(--accent) 15%,var(--panel)))!important;overflow:hidden}
+html[data-hm-ui="scientific"] :is(#pcaCard,.hmWorldFullCard) .hmSectionHero h2{font-size:clamp(1.5rem,2.2vw,2rem);margin-bottom:5px;position:relative;z-index:2}
+html[data-hm-ui="scientific"] :is(#pcaCard,.hmWorldFullCard) .hmSectionHero :is(p,.hmOvSub){max-width:73%;position:relative;z-index:2}
+html[data-hm-ui="scientific"] #pcaCard .hmSectionEyebrow,html[data-hm-ui="scientific"] #pcaCard .hmSectionHeroMark{display:none}
+html[data-hm-ui="scientific"] :is(#pcaCard,.hmWorldFullCard) .hmSectionHero::before{content:"";position:absolute;left:17px;top:22px;width:40px;height:40px;border-radius:10px;background:var(--panel);box-shadow:0 2px 8px #6850cc20;background-repeat:no-repeat;background-position:center;background-size:28px}
+html[data-hm-ui="scientific"] #pcaCard .hmSectionHero::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%237352e8' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M4 4v24h24'/%3E%3Ccircle cx='12' cy='19' r='2' fill='%237352e8'/%3E%3Ccircle cx='20' cy='12' r='2' fill='%237352e8'/%3E%3Ccircle cx='27' cy='6' r='2' fill='%237352e8'/%3E%3C/svg%3E")}
+html[data-hm-ui="scientific"] #uxPanel-worldmap .hmWorldFullCard .hmSectionHero::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%237352e8' stroke-width='2.3' stroke-linejoin='round'%3E%3Cpath d='M3 7l8-4 10 4 8-4v22l-8 4-10-4-8 4zM11 3v22M21 7v22'/%3E%3C/svg%3E")}
+html[data-hm-ui="scientific"] :is(#pcaCard,.hmWorldFullCard) .hmSectionHero::after{content:"";position:absolute;inset:0 0 0 auto;width:35%;z-index:-1;background-size:cover;background-position:right center;opacity:.64;mask-image:linear-gradient(90deg,transparent,#000 30%)}
+html[data-hm-ui="scientific"] .hmWorldFullCard .hmSectionHero::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 420 120'%3E%3Cpath fill='%23ddd9fa' d='M0 87L74 25 127 62 214 9 290 58 365 22 420 59V120H0Z'/%3E%3Cpath fill='%23b4afea' d='M0 100L94 64 143 88 238 40 313 73 420 40V120H0Z'/%3E%3Cpath fill='%238d9bdc' d='M0 110L105 89 190 104 300 74 420 88V120H0Z'/%3E%3Cpath fill='%236d76b1' d='M0 116L140 108 251 115 420 99V120H0Z'/%3E%3Cpath fill='%23e5e0f1' stroke='%23908bb5' stroke-width='2' d='M318 86h87v6h-87zM326 46h72v7h-72zM322 43l40-22 40 22zM331 53h8v33h-8zM348 53h8v33h-8zM369 53h8v33h-8zM387 53h8v33h-8z'/%3E%3C/svg%3E")}
+html[data-hm-ui="scientific"] #pcaCard .hmSectionHero::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 420 120'%3E%3Cg transform='translate(55 -28) rotate(-16 160 80)' fill='none' stroke='%239481e9' stroke-width='9' opacity='.9'%3E%3Cpath d='M0 20Q50 110 100 20T200 20T300 20T400 20M0 100Q50 10 100 100T200 100T300 100T400 100'/%3E%3Cpath stroke='%23b8aaf3' stroke-width='4' d='M10 34v52M30 54v12M70 54v12M90 34v52M110 34v52M130 54v12M170 54v12M190 34v52M210 34v52M230 54v12M270 54v12M290 34v52M310 34v52M330 54v12M370 54v12M390 34v52'/%3E%3C/g%3E%3C/svg%3E")}
+html[data-hm-ui="scientific"] #pcaCard .hmPcaWorkspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,26%);gap:12px;align-items:start}
+html[data-hm-ui="scientific"] #pcaCard .hmPcaChartColumn{display:block;grid-column:1;grid-row:1;min-width:0}
+html[data-hm-ui="scientific"] #pcaCard .hmPcaInspector{display:block;grid-column:2;grid-row:1;padding:12px;border:1px solid var(--line-soft);border-radius:12px;background:var(--panel-2);min-width:0}
+html[data-hm-ui="scientific"] #pcaCard #pcaOptTabs{display:grid;grid-template-columns:1fr;gap:5px;margin:8px 0 12px}
+html[data-hm-ui="scientific"] #pcaCard #pcaOptTabs .modeTab{text-align:left;min-height:30px;padding:7px 9px;font-size:.75rem}
+html[data-hm-ui="scientific"] #pcaCard #pcaViewTabs{margin:9px 0 12px;background:var(--panel-2);padding:4px;border-radius:10px}
+html[data-hm-ui="scientific"] #pcaCard #pcaViewTabs .modeTab{flex:1;min-width:90px}
+html[data-hm-ui="scientific"] #pcaCard #pcaContextTabs{margin:8px 0}
+html[data-hm-ui="scientific"] #pcaCard .hmPcaMethod{margin:7px 0}
+html[data-hm-ui="scientific"] #pcaCard .hmInlineStyle39{border:1px solid var(--line-soft);border-radius:12px;overflow:hidden;background:var(--panel)}
+html[data-hm-ui="scientific"] #pcaSvg{min-width:0!important;width:100%;height:auto;display:block}
+html[data-hm-ui="scientific"] #pcaSvg .hm008PointFocus{stroke:var(--accent)!important;stroke-width:4!important;opacity:1!important;filter:drop-shadow(0 0 4px var(--accent))}
+html[data-hm-ui="scientific"] .hm008Heading{font-size:.9rem;font-weight:750;margin:8px 0 10px;color:var(--ink)}
+html[data-hm-ui="scientific"] .hm008Panel{min-width:0;border:1px solid var(--line-soft);border-radius:12px;background:var(--panel);padding:12px;overflow-wrap:anywhere}
+html[data-hm-ui="scientific"] .hm008Panel .hm008Heading{margin-top:0}
+html[data-hm-ui="scientific"] .hm008Note{font-size:.73rem;line-height:1.45;margin:7px 0 0;color:var(--ink-dim)}
+html[data-hm-ui="scientific"] .hm008Search{width:100%;box-sizing:border-box;border:1px solid var(--line-soft);background:var(--panel-2);border-radius:8px;color:var(--ink);padding:7px;margin:9px 0;font:inherit;font-size:.76rem}
+html[data-hm-ui="scientific"] .hm008PopList{max-height:255px;overflow:auto;scrollbar-width:thin}
+html[data-hm-ui="scientific"] .hm008PopRow{display:grid;grid-template-columns:9px minmax(0,1fr) auto;gap:7px;width:100%;align-items:center;padding:7px 3px;text-align:left;border:0;border-bottom:1px solid var(--line-soft);background:transparent;color:var(--ink);font:inherit;font-size:.71rem;cursor:pointer}
+html[data-hm-ui="scientific"] .hm008PopRow:hover,html[data-hm-ui="scientific"] .hm008PopRow:focus-visible{background:var(--panel-2)}
+html[data-hm-ui="scientific"] .hm008PopRow i{width:8px;height:8px;border-radius:50%}
+html[data-hm-ui="scientific"] .hm008PopRow small{display:block;color:var(--ink-dim);font-size:.65rem}
+html[data-hm-ui="scientific"] .hm008PopRow b{color:var(--accent);font-variant-numeric:tabular-nums;white-space:nowrap}
+html[data-hm-ui="scientific"] #pcaNearestTable{margin-top:9px}
+html[data-hm-ui="scientific"] #pcaNearestTable .sigTable td:last-child{font-weight:750;color:var(--accent)!important}
+html[data-hm-ui="scientific"] #pcaNearestTable .sigTable td:nth-child(2){overflow-wrap:anywhere}
+html[data-hm-ui="scientific"] #pcaNote{margin:8px 0}
+html[data-hm-ui="scientific"] .hm008MapCanvas{position:relative;isolation:isolate}
+html[data-hm-ui="scientific"] #hmWorldMapFullSvg{border-radius:12px!important;aspect-ratio:1200/620;background:linear-gradient(145deg,#b1cdef,#d6e6f5)!important}
+html[data-hm-ui="scientific"]:not(.helix-light) #hmWorldMapFullSvg{background:linear-gradient(145deg,#152a48,#1c233a)!important}
+html[data-hm-ui="scientific"].helix-light #hmWorldMapFullSvg path.hmCountryPath{stroke:#fff;stroke-width:.65;vector-effect:non-scaling-stroke}
+html[data-hm-ui="scientific"] #hmWorldMapFullSvg .hmJewHalo{stroke-width:1;opacity:.25}
+html[data-hm-ui="scientific"] #hmWorldMapFullSvg .hmJewBlob{filter:none;stroke-width:1;vector-effect:non-scaling-stroke}
+html[data-hm-ui="scientific"] #hmWorldMapFullLegend{position:absolute;bottom:10px;left:10px;max-width:calc(100% - 20px);z-index:1;margin:0!important;pointer-events:none;box-shadow:0 2px 12px #22244418;background:color-mix(in srgb,var(--panel) 93%,transparent)!important}
+html[data-hm-ui="scientific"] #hmWorldMapFullTooltip{z-index:5}
+html[data-hm-ui="scientific"] #uxPanel-worldmap .hmWorldFullLayout{gap:12px}
+html[data-hm-ui="scientific"] #hmMapTopContributions{margin-top:12px}
+html[data-hm-ui="scientific"] .hm008Donut{width:116px;height:116px;margin:10px auto 14px;border-radius:50%;display:grid;place-items:center}
+html[data-hm-ui="scientific"] .hm008DonutCenter{border-radius:50%;background:var(--panel);width:78px;height:78px;display:grid;align-content:center;text-align:center;line-height:1.2}
+html[data-hm-ui="scientific"] .hm008DonutCenter b{font-size:1.05rem;color:var(--ink)}
+html[data-hm-ui="scientific"] .hm008DonutCenter small{font-size:.65rem;color:var(--ink-dim)}
+html[data-hm-ui="scientific"] .hm008BarRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center;font-size:.76rem;margin:8px 0;color:var(--ink)}
+html[data-hm-ui="scientific"] .hm008BarRow b{font-variant-numeric:tabular-nums}
+html[data-hm-ui="scientific"] .hm008Track{grid-column:1/-1;background:var(--panel-2);height:6px;border-radius:5px;overflow:hidden}
+html[data-hm-ui="scientific"] .hm008Track i{height:100%;display:block;border-radius:5px}
+html[data-hm-ui="scientific"] #hmRight .hmRightStat b{min-width:0;overflow-wrap:anywhere;word-break:normal}
+html[data-hm-ui="scientific"] #hmApp:has(#uxPanel-pca.active) #hmWelcome{display:none!important}
+@container (min-width:780px){html[data-hm-ui="scientific"] #uxPanel-worldmap .hmWorldFullLayout{grid-template-columns:minmax(0,1fr) minmax(232px,29%)}html[data-hm-ui="scientific"] #uxPanel-worldmap .hmWorldFullLayout>div:last-child{grid-template-columns:minmax(0,1fr)}}
+@container (max-width:720px){html[data-hm-ui="scientific"] #pcaCard .hmPcaWorkspace{grid-template-columns:minmax(0,1fr)}html[data-hm-ui="scientific"] #pcaCard .hmPcaInspector{grid-column:1;grid-row:2}html[data-hm-ui="scientific"] #pcaCard #pcaOptTabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1280px){html[data-hm-ui="scientific"] #hmApp:has(#uxPanel-pca.active){grid-template-columns:232px minmax(0,1fr);grid-template-rows:auto auto 1fr}html[data-hm-ui="scientific"] #hmApp:has(#uxPanel-pca.active)>.hmMain{grid-row:2;padding-bottom:16px}html[data-hm-ui="scientific"] #hmApp:has(#uxPanel-pca.active)>#hmRight{grid-column:2;grid-row:3;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;position:static;height:auto;overflow:visible;background:transparent;border:0;padding:0 24px 24px}html[data-hm-ui="scientific"] #hmApp:has(#uxPanel-pca.active)>#hmRight>.hmRightCard{margin:0;min-width:0}}
+@media(min-width:1600px){html[data-hm-ui="scientific"] #hmApp:has(#uxPanel-pca.active){grid-template-columns:248px minmax(0,1fr)}}
+html[data-hm-ui="scientific"] .hm008MapLower{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px;margin-top:12px;align-items:start}
+html[data-hm-ui="scientific"] #hmMapTopContributions{margin-top:0}
+html[data-hm-ui="scientific"] #hm008LayerSlot .hmMapLayerToggle{display:grid;grid-template-columns:1fr;margin:0!important;width:100%;box-sizing:border-box}
+html[data-hm-ui="scientific"] #hm008LayerSlot .modeTab{text-align:left;min-height:32px}
+html[data-hm-ui="scientific"] #hm008MapLayers label{display:block;margin-top:12px}
+html[data-hm-ui="scientific"] #hm008MapPalette{margin-top:5px}
+html[data-hm-ui="scientific"] #pcaCard .hmSectionHero>div{width:100%}
+html[data-hm-ui="scientific"] #pcaCard .hmSectionHero p{max-width:70%}
+html[data-hm-ui="scientific"] #uxPanel-worldmap .hmWorldFullCard .hmWorldControls{margin-bottom:12px}
+@container(max-width:600px){html[data-hm-ui="scientific"] .hm008MapLower{grid-template-columns:1fr}}
+html[data-hm-ui="scientific"] #hmApp:has(#uxPanel-worldmap.active)>#hmRight{height:auto}
+html[data-hm-ui="scientific"] #pcaCard :is(#pcaViewTabs,#pcaContextTabs,#pcaOptTabs) .modeTab.active{background:var(--grad)!important;color:#fff!important;border-color:transparent!important}
+html[data-hm-ui="scientific"] #pcaCard .hmSectionHero{min-height:76px}
+html[data-hm-ui="scientific"] #pcaCard #pcaContextTabs{padding:4px 5px;gap:5px}
+html[data-hm-ui="scientific"] #pcaCard #pcaContextTabs .modeTab{min-height:28px}
+html[data-hm-ui="scientific"] #pcaCard #pcaContextNote:empty{display:none}
+
+
+/* Build 009: continuous country-proxy gradient, isolated to Scientific UI. */
+.hm009Mode,.hm009Settings{display:none!important}
+html[data-hm-ui="scientific"] .hm009Mode{display:flex!important;position:absolute;right:10px;top:10px;z-index:3;border-radius:999px;padding:4px;background:color-mix(in srgb,var(--panel) 95%,transparent);box-shadow:0 2px 12px #22244426;border:1px solid var(--line-soft);gap:3px}
+html[data-hm-ui="scientific"] .hm009Mode .modeTab{padding:7px 12px;border-radius:999px;font-size:.78rem;white-space:nowrap}
+html[data-hm-ui="scientific"] .hm009Mode .modeTab.active{background:var(--accent);color:#fff;box-shadow:0 2px 7px #6849d63d}
+html[data-hm-ui="scientific"] .hm009Settings:not([hidden]){display:block!important;border-top:1px solid var(--line-soft);margin-top:12px;padding-top:2px}
+html[data-hm-ui="scientific"] .hm009Settings .hm009BorderRow{display:flex!important;align-items:center;gap:8px;cursor:pointer}
+html[data-hm-ui="scientific"] .hm009BorderRow input{accent-color:var(--accent)}
+html[data-hm-ui="scientific"] .hm009Method{line-height:1.45;margin:10px 0 0}
+html[data-hm-ui="scientific"] .hm009Status{font-weight:600;margin:8px 0 0}
+html[data-hm-ui="scientific"] #hmWorldMapFullSvg .hm009GradientActive path.hmCountryPath{stroke:transparent!important;transition:none}
+html[data-hm-ui="scientific"] #hmWorldMapFullSvg .hm009GradientActive path.hmCountryPath:hover{stroke:transparent!important;filter:none;opacity:1}
+html[data-hm-ui="scientific"] #hmWorldMapFullSvg .hm009GradientBorders path{stroke:#c1c0e0;stroke-width:.65;stroke-linejoin:round}
+html[data-hm-ui="scientific"].helix-light #hmWorldMapFullSvg .hm009GradientBorders path{stroke:rgba(255,255,255,.95);stroke-width:.8}
+html[data-hm-ui="scientific"]:not(.helix-light) #hmWorldMapFullSvg .hm009GradientBorders path{stroke:rgba(185,190,224,.42)}
+html[data-hm-ui="scientific"] #hmWorldMapFullLegend:has(.hm009LegendRow){flex-direction:column;align-items:stretch;gap:5px;padding:9px 12px;max-width:calc(100% - 20px);min-width:0}
+.hm009LegendRow{display:flex;align-items:center;gap:8px;font-size:.72rem}
+.hm009LegendRow .hmWorldLegendBar{width:clamp(60px,10vw,140px);flex:0 1 auto}
+@media(max-width:1050px){html[data-hm-ui="scientific"] .hm009Mode .modeTab{padding:5px 8px}}
+
+.hm009MapHint{display:none!important}
+html[data-hm-ui="scientific"] .hm009MapHint:not([hidden]){display:block!important;margin:10px 0 0;padding:10px 12px;border-radius:10px;background:var(--panel-2);color:var(--ink-dim);line-height:1.5}
+html[data-hm-ui="scientific"] .hm008MapCanvas:has(.hm009GradientShown) ~ #hmWorldMapFullHint{display:none!important}
+
+/* Build 010: finer gradient raster and display controls. */
+html[data-hm-ui="scientific"] .hm010OpacityRow{display:flex;align-items:center;gap:12px;margin:6px 0 10px}
+html[data-hm-ui="scientific"] .hm010Opacity{flex:1;min-width:0;width:100%;accent-color:var(--accent);cursor:pointer}
+html[data-hm-ui="scientific"] .hm010OpacityRow output{font-size:.77rem;font-weight:600;min-width:3.5em;text-align:right;font-variant-numeric:tabular-nums}
+html[data-hm-ui="scientific"] .hm009Settings .hm009BorderRow span{line-height:1.4}
+html[data-hm-ui="scientific"] .hm009Settings .hm009BorderRow input{flex:0 0 auto}
+html[data-hm-ui="scientific"].helix-light #hmWorldMapFullSvg .hm009GradientBorders path{stroke:rgba(255,255,255,.88);stroke-width:.7}
+
+/* Full world map overlays */
+.hmMapZoom,.hmMapDistance{display:none}
+html[data-hm-ui="scientific"] .hm008MapCanvas{container-type:inline-size}
+html[data-hm-ui="scientific"].helix-light #hmWorldMapFullSvg.hm009GradientShown{
+  background:linear-gradient(145deg,#90bef1,#abd5f6 55%,#d3e8fa)!important
+}
+html[data-hm-ui="scientific"] .hm008MapCanvas .hm009Mode .modeTab{border:0!important;border-radius:999px!important;background:transparent!important}
+html[data-hm-ui="scientific"] .hm008MapCanvas .hm009Mode .modeTab.active{background:linear-gradient(125deg,#7865ff,#5036da)!important}
+html[data-hm-ui="scientific"] .hmMapZoom,
+html[data-hm-ui="scientific"] .hmMapDistance:not([hidden]){
+  display:grid;position:absolute;z-index:2;background:color-mix(in srgb,var(--panel) 92%,transparent);
+  color:var(--ink);box-shadow:0 3px 12px #20205a24;border-radius:12px
+}
+html[data-hm-ui="scientific"] .hmMapZoom{top:12px;left:12px;overflow:hidden}
+.hmMapZoom button{color:inherit;background:transparent;border:0;width:38px;height:36px;font:600 21px/1 system-ui;cursor:pointer}
+.hmMapZoom button+button{border-top:1px solid var(--line-soft)}
+.hmMapZoom button:hover{background:#796aff28}
+html[data-hm-ui="scientific"] #uxPanel-worldmap .hmWorldControls [data-wzoom-full]{display:none!important}
+html[data-hm-ui="scientific"] .hmMapDistance:not([hidden]){
+  bottom:12px;right:12px;box-sizing:content-box;padding:7px 14px 10px;text-align:center;
+  font:600 11px system-ui;white-space:nowrap;grid-template-columns:100%;pointer-events:none
+}
+.hmMapDistance:after{content:"";height:5px;border:2px solid currentColor;border-top:0;margin-top:4px}
+html[data-hm-ui="scientific"] #hmWorldMapFullLegend:has(.hm009LegendRow){border-radius:14px!important;padding:10px 14px;gap:7px}
+.hm009LegendRow{display:grid;grid-template-columns:1fr 1fr;width:clamp(165px,21cqw,225px);gap:5px}
+.hm009LegendRow span:last-child{text-align:right}
+html[data-hm-ui="scientific"] #uxPanel-worldmap .hm009LegendRow .hmWorldLegendBar{grid-area:1/1/2/3;width:100%;max-width:none;height:14px;border-radius:20px}
+@container (max-width:560px){
+  html[data-hm-ui="scientific"] .hmMapDistance:not([hidden]){display:none}
+  .hmMapZoom button{width:30px;height:28px;font-size:17px}
+  html[data-hm-ui="scientific"] #hmWorldMapFullLegend:has(.hm009LegendRow){padding:5px 8px;gap:2px;font-size:11px}
+  html[data-hm-ui="scientific"] #uxPanel-worldmap .hm009LegendRow .hmWorldLegendBar{height:7px}
+}
+@container (max-width:360px){
+  html[data-hm-ui="scientific"] .hmMapZoom{display:flex;top:6px;left:5px}
+  html[data-hm-ui="scientific"] .hm009Mode{top:5px;right:5px}
+}
+#hmWorldMapFullSvg .hmLandBase{fill:#1a2233}
+.helix-light #hmWorldMapFullSvg .hmLandBase{fill:#efeffb}
+#hmWorldMapFullSvg .hmCoast{stroke:#b8cff899;stroke-width:.85}
+.helix-light #hmWorldMapFullSvg .hmCoast{stroke:#ffffffdf}
+html[data-hm-ui="scientific"] #hmWorldMapFullSvg .hmSignalPoint{
+  pointer-events:all;cursor:pointer;fill:#5342ad;stroke:white;stroke-width:1.6;
+  vector-effect:non-scaling-stroke;filter:drop-shadow(0 1px 2px #1e144555)
+}
+html[data-hm-ui="scientific"] #hmWorldMapFullSvg .hmPoint-region{fill:#117984}
+html[data-hm-ui="scientific"] #hmWorldMapFullSvg .hmPoint-diaspora{fill:#fbbd52;stroke:#3a235c}
+html[data-hm-ui="scientific"] #hmWorldMapFullSvg .hmSignalPoint:is(:hover,:focus-visible){stroke-width:3;stroke:#201150;fill:white}
+html[data-hm-ui="scientific"] #hmWorldMapFullTooltip{white-space:normal;max-width:min(320px,95%)}
+.hmPointKey{display:flex;align-items:center;gap:6px 16px;flex-wrap:wrap;font-weight:600;margin-bottom:5px}
+.hmPointKey span{display:inline-flex;align-items:center;gap:6px}
+.hmPointKey span:before{content:"";height:9px;width:9px;border-radius:50%;background:#5342ad;box-shadow:0 0 0 1px #fff9}
+.hmPointKey .hmPoint-region:before{background:#117984}
+.hmPointKey .hmPoint-diaspora:before{background:#fbbd52;box-shadow:0 0 0 1px #3a235c}
+.hmPointKey button{cursor:pointer;color:var(--accent);background:var(--panel);padding:5px 10px;border:1px solid var(--line-soft);border-radius:8px;font:inherit}
+.hmPointKey button:hover{text-decoration:underline}

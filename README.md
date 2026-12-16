@@ -10,9 +10,9 @@ HelixMap-JS is a research and visualization workspace for exploring population g
 
 ## Download HelixMap Desktop
 
-**Current desktop version 2.4.0** · Windows x64
+**Current desktop version 2.5.0** · Windows x64
 
-[Download the Windows installer](https://github.com/DavidH789/HelixMap-JS/releases/download/v2.4.0/HelixMap-Desktop-Setup-2.4.0.exe) · [All releases](https://github.com/DavidH789/HelixMap-JS/releases) · [Desktop source and build guide](desktop/README.md)
+[Download the Windows installer](https://github.com/DavidH789/HelixMap-JS/releases/download/v2.5.0/HelixMap-Desktop-Setup-2.5.0.exe) · [All releases](https://github.com/DavidH789/HelixMap-JS/releases) · [Desktop source and build guide](desktop/README.md)
 
 The installer includes the CHRONOS engine. Previous releases remain available on the releases page.
 
@@ -23,9 +23,9 @@ The installer includes the CHRONOS engine. Previous releases remain available on
 | Hierarchical models | Explore continent, region and population signals with reference quality indicators. |
 | PCA and stability lab | Inspect projections, model comparisons and validation diagnostics. |
 | GCIE / CHRONOS | Run a simulation pilot or buffered experiment and save CSV results, a manifest and optional tree files. |
-| HARMONY | Compare population mean coordinates using Euclidean and Manhattan distances, review provisional label tags and export JSON reports. |
+| HARMONY | Compare population mean coordinates using Euclidean and Manhattan distances, review provisional label tags, compare experimental models and export JSON reports. |
 
-CHRONOS and HARMONY are available in the desktop edition. HARMONY requires an authorized local CSV or TXT reference table with a label column and PC1–PC25. The Global25 reference table is not included in the distribution. HARMONY comparisons describe coordinate similarity and do not establish historical migration waves or individual origins.
+CHRONOS and HARMONY are available in the desktop edition. Version 2.5.0 adds signal consistency experiments, synthetic pilots, laboratory dashboards and map exploration. See [third-party notices](desktop/THIRD_PARTY_NOTICES.md) for HGDP attribution. HARMONY requires an authorized local CSV or TXT reference table with a label column and PC1–PC25. The Global25 reference table is not included in the distribution. HARMONY comparisons describe coordinate similarity and do not establish historical migration waves or individual origins.
 
 ## Getting started
 

@@ -1,10 +1,10 @@
-# HelixMap Desktop v2.4.0
+# HelixMap Desktop 2.5.0
 
 Windows desktop edition of HelixMap-JS, powered by Electron.
 
-## Download
+## Install
 
-Download the Windows installer from the [GitHub Releases page](https://github.com/DavidH789/HelixMap-JS/releases).
+Download the Windows x64 installer from [GitHub Releases](https://github.com/DavidH789/HelixMap-JS/releases). The installer includes the CHRONOS engine.
 
 ## Development
 
@@ -18,20 +18,20 @@ npm run build:chronos
 npm start
 ```
 
-## Windows installer
+Run `npm run dist` to build `release\HelixMap-Desktop-Setup-2.5.0.exe`.
 
-Run `npm run dist` after installing the Python dependencies. The installer is written to `release\HelixMap-Desktop-Setup-2.4.0.exe`. The CHRONOS engine is bundled for end users.
+## Research workspaces
 
-## CHRONOS
+- GCIE → CHRONOS runs the simulation pilot or buffered experiment and saves results to a selected folder.
+- HARMONY includes population reference comparisons, signal consistency, experimental model comparisons and synthetic pilots. Results depend on the model and available reference data.
+- Import an authorized Global25 CSV/TXT table with a label column and PC1–PC25. The Global25 table is not distributed.
+- The personal-sample workspace processes input locally. Its experimental outputs do not establish individual ancestry or ethnicity.
+- The laboratory and map include updated exploration and diagnostic controls.
 
-Open GCIE → CHRONOS, choose a results folder and run the pilot or buffered experiment. Full runs save replicate and summary CSVs, a manifest and optionally per-replicate trees.
+## Data and limitations
 
-## HARMONY
+Synthetic pilot results and aggregate HGDP reference frequencies are included. See [third-party notices](THIRD_PARTY_NOTICES.md) for attribution. HGDP audit results can overlap with reference sources and do not establish independent accuracy. Keep personal genetic data out of public issues and commits.
 
-The Global25 workspace compares population means using Euclidean and Manhattan distances and exports reports and a provisional label audit. Import your own authorized CSV or TXT reference table with a label column followed by PC1 through PC25. Reference data is processed locally for the current session. The Global25 table is not distributed with this release.
+Individual 1000G genotype records are excluded from this public build. Real-sample validation and SNP hold-out require an independently authorized dataset and are unavailable in this distribution.
 
-Distances describe similarity of population mean coordinates. They do not establish historical waves, individual origins or ancestry proportions. Label tags require source review.
-
-## Notes
-
-The reference panel is included in `src/helix-ref-panel.js`.
+The reference panel is included in `src/helix-ref-panel.js`. HelixMap is for research and visualization and does not provide clinical or forensic conclusions.

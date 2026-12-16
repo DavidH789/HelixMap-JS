@@ -149,9 +149,36 @@
     return status === 'measured' ? tx('Виміряні частоти', 'Measured frequencies') :
       status === 'estimated' ? tx('Оцінки / змішані дані', 'Estimated / mixed') : tx('Даних частот немає', 'No frequency data');
   }
+  function renderDashboard() {
+    var metrics = $('gcieDashMetrics'), rowsHost = $('gcieResolutionRows');
+    if (!metrics || !rowsHost) return;
+    var s = getState(), catalog = getCatalog();
+    $('gcieDashTitle').textContent = tx('Огляд дослідження', 'Research overview');
+    $('gcieDashIntro').textContent = tx('Стан зразка та покриття референсної бази.', 'Sample status and reference coverage.');
+    $('gcieResolutionTitle').textContent = 'Population Resolution';
+    $('gcieResolutionIntro').textContent = tx('Кількість профілів із прямими частотами за регіонами. Це деталізація каталогу; можливість розрізняти групи потребує валідації.', 'Profiles with direct frequencies by region. This describes catalogue detail. Distinguishing groups requires validation.');
+    $('gcieDashExplore').textContent = tx('Дослідити референси →', 'Explore references →');
+    var measured = catalog.filter(function (r) { return r.measured > 0; }).length;
+    var cards = [
+      [tx('Зіставлені SNP зразка', 'Matched sample SNPs'), s.matched.length ? s.matched.length.toLocaleString() : '—'],
+      [tx('Профілі каталогу', 'Catalogue profiles'), catalog.length.toLocaleString()],
+      [tx('Профілі з прямими частотами', 'Profiles with direct frequencies'), measured.toLocaleString()],
+      [tx('Валідація класифікації', 'Classification validation'), tx('Не встановлена', 'Not established')]
+    ];
+    metrics.innerHTML = cards.map(function (c) { return '<div><small>' + esc(c[0]) + '</small><b>' + esc(c[1]) + '</b></div>'; }).join('');
+    var regions = s.regions.map(function (r) {
+      var group = catalog.filter(function (p) { return p.region === r.code; });
+      return { code: r.code, name: regionLabel(r.code, r.name), total: group.length, direct: group.filter(function (p) { return p.measured > 0; }).length };
+    }).filter(function (r) { return r.total > 0; });
+    rowsHost.innerHTML = regions.length ? regions.map(function (r) {
+      var pct = Math.round(100 * r.direct / r.total);
+      return '<button type="button" class="hmGcieResolutionRow" data-gcie-region="' + esc(r.code) + '"><b>' + esc(r.name) + '</b><span class="hmGcieResolutionBar"><i style="width:' + pct + '%"></i></span><small>' + r.direct + ' / ' + r.total + '</small></button>';
+    }).join('') : '<p>' + esc(tx('Референсна панель ще недоступна.', 'Reference panel unavailable.')) + '</p>';
+  }
   function updateStatus() {
     var s = getState(), dnaStatus = $('gcieDnaStatus'), refStatus = $('gcieRefStatus'), run = $('gcieRun');
     if (!dnaStatus || !refStatus || !run) return;
+    renderDashboard();
     if (lastMatchedRef && s.matched.length && lastMatchedRef !== s.matched) {
       var old = $('gcieResults'); if (old) old.hidden = true;
     }
@@ -166,6 +193,43 @@
     if (!s.matched.length) $('gcieRunStatus').textContent = tx('Спочатку завантаж і проаналізуй зразок на головній', 'Load and analyze a sample on Home first');
     else if (!s.panel.length) $('gcieRunStatus').textContent = tx('Очікуємо референсну панель HelixMap', 'Waiting for the HelixMap reference panel');
     else $('gcieRunStatus').textContent = tx('Готово · поточні дані буде використано повторно', 'Ready · current data will be reused');
+  }
+  function compareCommonMarkers(matched, candidates) {
+    if (candidates.length < 2) return null;
+    var common = matched.filter(function (m) {
+      return m && m.dosage != null && Number.isFinite(Number(m.dosage)) && Number(m.dosage) >= 0 && Number(m.dosage) <= 2 && m.snp && m.snp.freqs && m.snp.q && candidates.every(function (p) {
+        var f = m.snp.freqs[p.code], q = m.snp.q[p.code];
+        return f != null && Number.isFinite(Number(f)) && Number(f) >= 0 && Number(f) <= 1 && q != null && Number(q) >= 0.999;
+      });
+    });
+    if (common.length < GCIE_MIN_RANKED_MARKERS) return { rows: [], count: common.length, unavailable: true };
+    function score(excluded) {
+      return candidates.map(function (p) {
+        var sum = 0, weights = 0, n = 0;
+        common.forEach(function (m) {
+          var id = String(m.snp.rsid || ''), hash = 0;
+          for (var i = 0; i < id.length; i++) hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
+          if (excluded >= 0 && id && hash % 5 === excluded) return;
+          var w = Number(m.weight) > 0 && Number.isFinite(Number(m.weight)) ? Number(m.weight) : 1;
+          sum += Math.abs(Number(m.dosage) / 2 - Number(m.snp.freqs[p.code])) * w;
+          weights += w; n++;
+        });
+        return { code: p.code, name: p.name, region: p.region, cont: p.cont, distance: weights ? sum / weights : Infinity, markers: n };
+      }).sort(function (a, b) { return a.distance - b.distance; });
+    }
+    var rows = score(-1), wins = 0, rounds = 0;
+    for (var k = 0; k < 5; k++) {
+      var trial = score(k);
+      if (trial[0].markers === common.length || !trial[0].markers) continue;
+      rounds++; if (trial[0].code === rows[0].code && trial[0].distance !== trial[1].distance) wins++;
+    }
+    return { rows: rows, count: common.length, wins: wins, rounds: rounds };
+  }
+  function renderSensitivity(result) {
+    var detail = !result ? tx('Потрібні щонайменше два профілі.', 'At least two profiles are needed.') :
+      result.unavailable ? tx('Замало спільних SNP для вибраних профілів. Початкові оцінки мають різне покриття.', 'Too few common SNPs for the selected profiles. Initial scores use different coverage.') :
+      tx('Однакові маркери: ', 'Shared markers: ') + result.count + ' · ' + tx('перший профіль зберіг місце у ', 'top profile retained its position in ') + result.wins + '/' + result.rounds + tx(' повторних обчислень.', ' repeated calculations.');
+    return '<div class="hmGcieMapNotice"><b>' + esc(tx('Спільні SNP і стабільність', 'Common SNPs and stability')) + '</b><p>' + esc(detail) + ' ' + esc(tx('Вилучення груп маркерів за хешем rsID оцінює чутливість. Зчеплення SNP і похибку моделі не враховано.', 'Removing groups of markers by rsID hash measures sensitivity. Linkage and model error are not accounted for.')) + '</p></div>';
   }
   function calculateInference() {
     var s = getState();
@@ -182,6 +246,8 @@
       return { code: pop.code, name: pop.name || pop.code, region: pop.region || '', cont: pop.cont || '', distance: weightSum ? sum / weightSum : null, markers: n };
     }).filter(function (x) { return x.distance != null && x.markers >= 20; }).sort(function (a, b) { return a.distance - b.distance; });
     var ranked = eligible.filter(function (x) { return x.markers >= GCIE_MIN_RANKED_MARKERS; });
+    var sensitivity = compareCommonMarkers(s.matched, ranked.slice(0, 5));
+    if (sensitivity && !sensitivity.unavailable) ranked = sensitivity.rows;
     var lowCoverage = eligible.filter(function (x) { return x.markers < GCIE_MIN_RANKED_MARKERS; });
     var host = $('gcieResults'); host.hidden = false;
     if (!eligible.length) {
@@ -199,7 +265,15 @@
     }
     var first = ranked[0], second = ranked[1], gap = second ? second.distance - first.distance : null;
     var html = '<div class="hmGcieResultsHead"><div><h3>' + esc(tx('Особистий звіт про збіги', 'Personal inference report')) + '</h3><p>' + esc(tx('Відстань нижча — профіль ближчий до зразка. Це ранжування сумісності, не визначення ідентичності.', 'Lower distance means a closer profile match. This ranks compatibility; it does not determine identity.')) + '</p></div><span>' + s.matched.length.toLocaleString() + ' ' + esc(tx('зіставлених SNP', 'matched SNPs')) + '</span></div>';
-    html += '<div class="hmGcieEvidenceGrid"><div><small>' + esc(tx('Найближчий профіль', 'Closest profile')) + '</small><b>' + esc(popLabel(first.code, first.name)) + '</b></div><div><small>' + esc(tx('Виміряні SNP', 'Measured SNPs')) + '</small><b>' + first.markers.toLocaleString() + '</b></div><div><small>' + esc(tx('Різниця з другим збігом', 'Gap to second match')) + '</small><b>' + (gap == null ? '—' : gap.toFixed(4)) + '</b></div><div><small>' + esc(tx('Рівень даних референсу', 'Reference data tier')) + '</small><b>' + esc(tx('Виміряні частоти', 'Measured frequencies')) + '</b></div><div><small>' + esc(tx('Стабільність', 'Stability')) + '</small><b>' + esc(tx('Ще не перевірена', 'Not yet evaluated')) + '</b></div><div><small>' + esc(tx('Калібрована впевненість', 'Calibrated confidence')) + '</small><b>' + esc(tx('Ще не відкалібрована', 'Not calibrated yet')) + '</b></div></div>';
+    html += '<div class="hmGcieEvidenceGrid"><div><small>' + esc(tx('Найближчий профіль', 'Closest profile')) + '</small><b>' + esc(popLabel(first.code, first.name)) + '</b></div><div><small>' + esc(tx('Виміряні SNP', 'Measured SNPs')) + '</small><b>' + first.markers.toLocaleString() + '</b></div><div><small>' + esc(tx('Різниця з другим збігом', 'Gap to second match')) + '</small><b>' + (gap == null ? '—' : gap.toFixed(4)) + '</b></div><div><small>' + esc(tx('Рівень даних референсу', 'Reference data tier')) + '</small><b>' + esc(tx('Виміряні частоти', 'Measured frequencies')) + '</b></div><div><small>' + esc(tx('Стабільність', 'Stability')) + '</small><b>' + esc((sensitivity && !sensitivity.unavailable ? tx('Чутливість нижче', 'Sensitivity below') : tx('Недоступна', 'Unavailable'))) + '</b></div><div><small>' + esc(tx('Калібрована впевненість', 'Calibrated confidence')) + '</small><b>' + esc(tx('Ще не відкалібрована', 'Not calibrated yet')) + '</b></div></div>';
+    html += '<div class="hmGcieMatchCards">' + ranked.slice(0, 3).map(function (r) {
+      return '<button type="button" class="hmGcieMatchCard" data-gcie-profile="' + esc(r.code) + '"><small>' + esc(tx('Референсний профіль', 'Reference profile')) + '</small><b>' + esc(popLabel(r.code, r.name)) + '</b><span>' + esc(tx('Відстань ', 'Distance ') + r.distance.toFixed(4)) + '</span><span>' + esc(r.markers.toLocaleString() + tx(' SNP у розрахунку', ' SNPs used')) + '</span></button>';
+    }).join('') + '</div>';
+    html += renderSensitivity(sensitivity);
+    if (sensitivity && !sensitivity.unavailable && gap != null && gap <= 0.002) {
+      html += '<div class="hmGcieNearTie"><b>' + esc(tx('Близькі оцінки', 'Close scores')) + '</b><span>' + esc(tx('Різниця ', 'Gap ') + gap.toFixed(4) + tx(' між першими двома профілями. Поріг 0.002 є візуальною підказкою без статистичного калібрування.', ' between the first two profiles. The 0.002 threshold is a display hint without statistical calibration.')) + '</span></div>';
+    }
+    if (sensitivity && !sensitivity.unavailable) html += '<p class="hmGcieFootnote">' + esc(tx('Попередньо відібрані профілі порівняно на спільних SNP. Решта профілів у цьому рейтингу не оцінюються.', 'The shortlisted profiles were compared on shared SNPs. Other profiles are excluded from this ranking.')) + '</p>';
     html += inferenceTable(ranked, true) + (lowCoverage.length ? '<details class="hmGcieLowCoverage"><summary>' + esc(tx('Показати профілі з малим покриттям (', 'Show low-coverage profiles (') + lowCoverage.length + ')') + '</summary><p>' + esc(tx('Менше ніж 100 спільних SNP; вони не впливають на основний рейтинг.', 'Fewer than 100 shared SNPs; they do not affect the main ranking.')) + '</p>' + inferenceTable(lowCoverage, false) + '</details>' : '') + '<p class="hmGcieFootnote">' + esc(tx('Оцінка використовує активний зразок і виміряні частоти HelixMap локально. Потрібні перевірка на відкладених зразках і калібрування; поріг у 100 SNP тимчасовий.', 'This score uses the active sample and HelixMap measured frequencies locally. Held-out validation and calibration are still needed; the 100-SNP floor is provisional.')) + '</p>';
     host.innerHTML = html;
     $('gcieRunStatus').textContent = tx('Аналіз завершено локально', 'Analysis complete locally');
@@ -225,6 +299,7 @@
     if (name === 'explorer') renderExplorer();
     if (name === 'map') renderAtlas();
     if (name === 'connections') renderRegionSelect();
+    if (name === 'profile') renderCompare();
     if (name === 'reference') { renderAadr(); renderPanelManifest(); }
   }
   function renderProfile(code, targetId) {
@@ -249,6 +324,21 @@
       '<section><h4>' + esc(tx('08 · Джерела та обмеження', '08 · Sources and limits')) + '</h4><p>' + esc(tx('Загальний список джерел і ліцензія панелі наведені в GCIE → Лабораторія референсів. Точне першоджерело й розмір вибірки цього профілю можуть бути відсутні.', 'The panel-wide source list and license are shown in GCIE → Reference Lab. The exact source study and sample size for this profile may be unavailable.')) + '</p></section>' +
       '</div>';
     if (targetId === 'gcieExploreDetail') target.innerHTML += '<button type="button" class="btn hmGcieOpenProfile" data-gcie-open-profile="' + esc(row.code) + '">' + esc(tx('Відкрити повний профіль →', 'Open full profile →')) + '</button>';
+  }
+  function renderCompare() {
+    var a = $('gcieCompareA'), b = $('gcieCompareB'), host = $('gcieCompareResult');
+    if (!a || !b || !host) return;
+    var catalog = getCatalog(), options = '<option value="">' + esc(tx('Обери профіль…', 'Choose a profile…')) + '</option>' + catalog.map(function (p) { return '<option value="' + esc(p.code) + '">' + esc(popLabel(p.code, p.name)) + '</option>'; }).join('');
+    var av = a.value || selectedCode, bv = b.value;
+    a.innerHTML = options; b.innerHTML = options; a.value = av; b.value = bv;
+    $('gcieCompareTitle').textContent = tx('Порівняння профілів', 'Compare reference profiles');
+    $('gcieCompareIntro').textContent = tx('Покриття та джерела двох профілів каталогу.', 'Coverage and evidence for two catalogue profiles.');
+    $('gcieCompareALabel').textContent = tx('Перший профіль', 'First profile');
+    $('gcieCompareBLabel').textContent = tx('Другий профіль', 'Second profile');
+    host.innerHTML = [a.value, b.value].map(function (code) {
+      var row = catalog.find(function (p) { return p.code === code; });
+      return row ? '<article class="hmGcieMatchCard"><b>' + esc(popLabel(row.code, row.name)) + '</b><span>' + esc(row.region || '—') + '</span><span>' + esc(evidenceLabel(row)) + '</span><span>' + esc(tx('Прямі SNP ', 'Direct SNPs ') + row.measured + ' / ' + getState().panel.length) + '</span></article>' : '<div class="hmGcieEmpty">' + esc(tx('Обери профіль', 'Choose a profile')) + '</div>';
+    }).join('');
   }
   function renderExplorer() {
     var rows = getCatalog(), list = $('gcieCommunityList'), query = ($('gcieSearch').value || '').toLowerCase().trim(), region = $('gcieRegionFilter').value, status = $('gcieStatusFilter').value;
@@ -314,8 +404,17 @@
     if (select) { select.value = code; $('gcieConnectionsRun').disabled = !select.value; }
   }
   function wire() {
+    $('gcieDistanceTitle').textContent = tx('Відстань · як читати оцінку', 'Distance · how to read the score');
+    $('gcieDistanceIntro').textContent = tx('Відстань — зважена середня абсолютна різниця між половиною спостережуваної кількості алелів і референсною частотою. Менше значення означає ближчий профіль на вибраних маркерах. Вибір і покриття SNP впливають на результат.', 'Distance is the weighted mean absolute difference between half the observed allele dosage and the reference allele frequency. Lower values indicate closer profiles on selected markers. SNP selection and coverage affect the result.');
     document.querySelectorAll('[data-gcie-view]').forEach(function (b) { b.addEventListener('click', function () { showView(b.getAttribute('data-gcie-view')); }); });
     $('gcieRun').addEventListener('click', calculateInference);
+    $('gcieCompareA').addEventListener('change', renderCompare);
+    $('gcieCompareB').addEventListener('change', renderCompare);
+    $('gcieOpenAncientMap').textContent = tx('AADR · Мапа й часова шкала →', 'AADR · Sample map and timeline →');
+    $('gcieOpenAncientMap').addEventListener('click', function () {
+      showView('reference'); $('gcieAadrMap').scrollIntoView({ block: 'start', behavior: 'smooth' });
+    });
+    $('gcieDashExplore').addEventListener('click', function () { showView('explorer'); });
     $('gcieSearch').addEventListener('input', renderExplorer);
     $('gcieRegionFilter').addEventListener('change', renderExplorer);
     $('gcieStatusFilter').addEventListener('change', renderExplorer);

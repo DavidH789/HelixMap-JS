@@ -14,6 +14,8 @@
 <script src="./js/appearance.js"></script>
 <script src="./js/settings-center.js"></script>
 <link rel="stylesheet" href="./css/scientific-ui.css">
+<link rel="stylesheet" href="./css/map-atlas.css">
+<link rel="stylesheet" href="./css/lab-refinements.css">
 
 
 
@@ -970,6 +972,24 @@
 </div><!-- /uxPanel-results-b -->
 
 <div class="uxPanel helix-pro hmInlineStyle2" id="uxPanel-lab">
+<div id="hmLabDashboard" hidden>
+  <header class="hmLabHero">
+    <div><span class="hmLabEyebrow">HELIXMAP · LAB</span><h2 data-lab-uk="Панель лабораторії" data-lab-en="Lab Dashboard">Панель лабораторії</h2><p data-lab-uk="Перевіряй модель, джерела референсів і стабільність PCA в одному робочому просторі." data-lab-en="Review model validation, reference sources and PCA stability in one workspace.">Перевіряй модель, джерела референсів і стабільність PCA в одному робочому просторі.</p></div>
+    <span class="hmLabBadge" data-lab-uk="Режим Pro" data-lab-en="Pro mode">Режим Pro</span>
+  </header>
+  <div class="hmLabMetrics" aria-label="Reference panel summary">
+    <div><span data-lab-uk="SNP у панелі" data-lab-en="Panel SNPs">SNP у панелі</span><b id="hmLabSnpCount">—</b></div>
+    <div><span data-lab-uk="Популяції" data-lab-en="Populations">Популяції</span><b id="hmLabPopCount">—</b></div>
+    <div><span data-lab-uk="Запуск перевірок" data-lab-en="Check execution">Запуск перевірок</span><b data-lab-uk="За запитом" data-lab-en="On demand">За запитом</b></div>
+  </div>
+  <nav class="hmLabTabs" role="tablist" aria-label="Lab sections" id="hmLabTabs"></nav>
+  <section class="hmLabPanel" id="hmLabPanel-overview" role="tabpanel"></section>
+  <section class="hmLabPanel" id="hmLabPanel-validation" role="tabpanel" hidden></section>
+  <section class="hmLabPanel" id="hmLabPanel-reference" role="tabpanel" hidden></section>
+  <section class="hmLabPanel" id="hmLabPanel-pca" role="tabpanel" hidden></section>
+  <section class="hmLabPanel" id="hmLabPanel-benchmarks" role="tabpanel" hidden></section>
+  <section class="hmLabPanel" id="hmLabPanel-archive" role="tabpanel" hidden></section>
+</div>
 <p class="labHint hmInlineStyle73" data-i18n="labHint">Heavy benchmarks, quality inventory, and hold-out tests. Not needed for everyday %. Run them with the buttons below.</p>
 
 <div class="labSectionLabel">🧪 Validation &amp; Quality</div>
@@ -984,15 +1004,19 @@
     If continent accuracy on 1000G &gt;90% but top-1 is low, the panel cleanly splits continents but not close neighbors.
   </div>
   <div class="row hmInlineStyle24">
-    <label data-i18n="valNLabel" class="hmInlineStyle75">Individuals per population:</label>
+    <label for="valN" data-i18n="valNLabel" class="hmInlineStyle75">Individuals per population:</label>
     <select id="valN" class="hmInlineStyle76">
-      <option value="10" data-i18n="valNFast">10 (fast, ~2s)</option>
-      <option value="20" selected data-i18n="valNDefault">20 (~5s)</option>
-      <option value="50" data-i18n="valNDetailed">50 (more detail, ~13s)</option>
+      <option value="10" data-i18n="valNFast">10 (quick)</option>
+      <option value="20" selected data-i18n="valNDefault">20 (standard)</option>
+      <option value="50" data-i18n="valNDetailed">50 (detailed)</option>
     </select>
     <button class="btn" id="runValidationBtn" type="button" data-i18n="runValidation">Run benchmark</button>
+    <button class="btn" id="cancelValidationBtn" type="button" data-i18n="cancelValidation" hidden>Cancel</button>
   </div>
-  <div id="valStatus" class="hmInlineStyle77"></div>
+  <progress id="valProgress" class="hmValidationProgress" value="0" aria-labelledby="valProgressLabel" hidden></progress>
+  <span id="valProgressLabel" data-i18n="valProgressLabel" hidden>Simulation progress</span>
+  <div id="valProgressCount" class="hmValidationProgressCount" hidden></div>
+  <div id="valStatus" class="hmInlineStyle77" role="status"></div>
 
   <div id="valResults" class="hmInlineStyle78">
     <div id="valSummary"></div>
@@ -1001,7 +1025,7 @@
     <div class="note hmInlineStyle80" data-i18n="confContNote">Rows — true population (grouped by continent), columns — what EM predicted. Cell value = how many simulated individuals were classified that way.</div>
     <div id="contConfusion" class="hmInlineStyle81"></div>
 
-    <h3 data-i18n="confPopTitle" class="hmInlineStyle79">Confusion matrix — 26 populations (top-1)</h3>
+    <h3 data-i18n="confPopTitle" class="hmInlineStyle79">Confusion matrix — populations (top-1)</h3>
     <div class="note hmInlineStyle80" data-i18n="confPopNote">Diagonal (highlighted) — correct top-1 predictions. Off-diagonal within a continent — expected confusion among close populations (e.g. CEU/GBR). Off-diagonal between continents (especially AMR — admixed American populations) reflects real genetic admixture, not a method failure.</div>
     <div id="popConfusion" class="hmInlineStyle81"></div>
 
@@ -1055,10 +1079,9 @@
 <summary data-i18n="legacyHoldoutSummary" class="hmInlineStyle59">🔧 Advanced / legacy diagnostics — SNP-level hold-out (duplicates the Hold-out 20/30/40% buttons in the Benchmark below)</summary>
 <div class="hmInlineStyle60">
 <div class="v12card hmInlineStyle61" id="v12HoldoutCard">
-  <h2 class="hmInlineStyle82">🧪 v12 — True SNP-level Hold-out (legacy)</h2>
+  <h2 class="hmInlineStyle82" data-i18n="v12HoldoutTitle">SNP hold-out · 1000G</h2>
   <div class="v12muted" data-i18n="v12HoldoutDesc">
-    Незалежний test: SNP розділяються на FIT і HOLD-OUT. Модель має бути оцінена на невиданих SNP;
-    self-similarity та proxy/reference labels не використовуються як test individuals.
+    SNP are divided by known locus groups. Population weights are fitted on one set and scored on the other.
   </div>
   <div class="v12grid">
     <div class="v12stat"><b id="v12TotalSnp">164</b><span>callable SNPs</span></div>
@@ -1093,6 +1116,9 @@
 <button class="btn" id="v11AnchorLoo" type="button">Run 18-anchor LOO</button>
 <button class="btn" id="v11H20" type="button">Hold-out 20%</button><button class="btn" id="v11H30" type="button">Hold-out 30%</button><button class="btn" id="v11H40" type="button">Hold-out 40%</button>
 </div>
+<div id="benchmarkHoldoutStatus" class="auditStatus" role="status"></div>
+<progress id="benchmarkHoldoutProgress" class="hmValidationProgress" value="0" aria-labelledby="benchmarkHoldoutStatus" hidden></progress>
+<div id="benchmarkHoldoutResults"></div>
 <div id="v11Status" class="auditStatus"></div><div id="v11Metrics"></div><div id="v11Results"></div>
 </div><div class="card" id="realG1000Card">
   <h2>🧬 Real 1000G individuals (NYGC 30×)</h2>
@@ -1567,6 +1593,15 @@
       </div>
       <div class="hmGcieHeroAction"><span class="hmGcieBadge">GCIE · PREVIEW</span><button type="button" class="btn" id="gcieRun" disabled>Analyze sample</button><span id="gcieRunStatus" class="hmGcieRunStatus">Load and analyze a DNA sample on Home first.</span></div>
     </header>
+    <section class="hmGcieDashboard" aria-label="GCIE overview">
+      <div class="hmGcieSectionHead"><div><h3 id="gcieDashTitle">Research overview</h3><p id="gcieDashIntro">Current reference coverage and sample status.</p></div><span class="hmGcieBadge">GCIE</span></div>
+      <div id="gcieDashMetrics" class="hmGcieEvidenceGrid"></div>
+      <details class="hmGcieResolution" open><summary id="gcieResolutionTitle">Population Resolution</summary>
+        <p id="gcieResolutionIntro">Reference detail by region. Validation is required to establish classification resolution.</p>
+        <div id="gcieResolutionRows"></div>
+      </details>
+      <button type="button" class="btn" id="gcieDashExplore">Explore references →</button>
+    </section>
     <nav class="hmGcieTabs" role="tablist" aria-label="GCIE tools">
       <button type="button" id="gcieTab-inference" class="active" role="tab" aria-selected="true" aria-controls="gcieView-inference" data-gcie-view="inference">Inference</button>
       <button type="button" id="gcieTab-explorer" role="tab" aria-selected="false" aria-controls="gcieView-explorer" data-gcie-view="explorer">Community Explorer</button>
@@ -1582,6 +1617,7 @@
       <section class="hmGcieStep"><span class="hmGcieStepNo" aria-hidden="true">02</span><div><h3>Reference panel</h3><p>HelixMap panel · GRCh37</p></div><div id="gcieRefStatus" class="hmGcieFileStatus">Checking the loaded panel…</div></section>
     </div>
     <section class="hmGcieResults" id="gcieResults" hidden aria-live="polite"></section>
+    <details class="hmGcieMethod"><summary id="gcieDistanceTitle">Distance · how to read the score</summary><p id="gcieDistanceIntro">Distance is the weighted mean absolute difference between half the observed allele dosage and the reference allele frequency. Lower values indicate closer profiles on the selected markers. Marker selection and coverage affect the result.</p></details>
     <details class="hmGcieMethod"><summary>How this preview works</summary><p>For each measured population, the engine compares your observed allele dosage with the expected dosage from the panel frequency across SNPs shared with the current HelixMap analysis. It ranks mean absolute distance and reports measured marker overlap. This baseline is not a validated classifier; it does not report calibrated confidence or ancestry percentages. Very close populations may not be distinguishable. The current 20-SNP minimum is an engineering placeholder that needs validation.</p></details>
     </div>
     <div class="hmGcieView" id="gcieView-explorer" role="tabpanel" aria-labelledby="gcieTab-explorer" tabindex="0" hidden>
@@ -1592,10 +1628,15 @@
     <div class="hmGcieView" id="gcieView-map" role="tabpanel" aria-labelledby="gcieTab-map" tabindex="0" hidden>
       <div class="hmGcieSectionHead"><div><h3>Geographic reference coverage</h3><p>Broad region tags available in the current reference catalogue.</p></div></div>
       <div class="hmGcieMapNotice"><b>Map data is still needed</b><p>The loaded panel does not include documented sampling coordinates or geographic boundary files. GCIE will not invent sample locations or draw inferred borders. Use the region index below to explore current reference coverage.</p></div>
+      <button type="button" class="btn" id="gcieOpenAncientMap">AADR · Sample map and timeline →</button>
       <div id="gcieRegionAtlas" class="hmGcieRegionAtlas"></div>
       <details class="hmGcieMethod"><summary>Layers planned for this map</summary><p>Ethno-regional areas need cited boundary sources; sample markers need documented, privacy-safe collection localities; ancient references need a dated layer. The present catalogue does not include these fields.</p></details>
     </div>
     <div class="hmGcieView" id="gcieView-profile" role="tabpanel" aria-labelledby="gcieTab-profile" tabindex="0" hidden>
+      <section class="hmGcieCompare"><div class="hmGcieSectionHead"><div><h3 id="gcieCompareTitle">Compare reference profiles</h3><p id="gcieCompareIntro">Compare catalogue coverage and evidence for two profiles.</p></div></div>
+        <div class="hmGcieConnectionControls"><label><span id="gcieCompareALabel">First profile</span><select id="gcieCompareA"></select></label><label><span id="gcieCompareBLabel">Second profile</span><select id="gcieCompareB"></select></label></div>
+        <div id="gcieCompareResult"></div>
+      </section>
       <div id="gcieProfileDetail" class="hmGcieProfileEmpty"><h3>Community profiles</h3><p>Select a community in the Explorer or in your inference results to see its profile here.</p></div>
     </div>
     <div class="hmGcieView" id="gcieView-connections" role="tabpanel" aria-labelledby="gcieTab-connections" tabindex="0" hidden>
@@ -1689,7 +1730,7 @@
     </header>
 
     <div class="hmHarmonyNotice" role="note">
-      Дослідницький режим. Пошук сусідів Global25 доступний нижче. Аналіз LD, ROH та узгодження демографічних моделей ще розробляються.
+      Дослідницький режим. Доступні пошук сусідів Global25 та порівняння готових зведень сигналів. Виділення LD і ROH з генотипів та незалежна валідація залишаються окремими задачами.
     </div>
 
     <section class="hmHarmonySection hmHarmonySimulator" aria-labelledby="harmonyG25Title">
@@ -1711,6 +1752,80 @@
       </details>
     </section>
 
+    <section class="hmHarmonySection hmHarmonySimulator" aria-labelledby="harmonyEngineTitle">
+      <div class="hmHarmonySectionHead"><div><h3 id="harmonyEngineTitle" data-hce="title">HARMONY · узгодженість сигналів</h3><p data-hce="intro">Порівняй готові зведення сигналів із кандидатними моделями. Навчальні, калібрувальні та перевірочні реплікації мають бути окремими.</p></div><span class="hmHarmonyModuleState">RESEARCH · V1</span></div>
+      <div class="hmG25Controls">
+        <label><span data-hce="file">Файл зведень JSON</span><input type="file" id="hceFile" accept=".json,application/json"></label>
+        <label><span data-hce="alpha">Поріг відхилення α</span><select id="hceAlpha"><option value="0.05">0.05</option><option value="0.1" selected>0.10</option><option value="0.2">0.20</option></select></label>
+        <label><span data-hce="method">Метод порівняння</span><select id="hceMethod"><option value="v1" data-hce="methodV1">Спільна відстань · v1</option><option value="anchors" data-hce="methodAnchors" disabled>Три опорні моделі · експеримент</option></select></label>
+      </div>
+      <div class="hmHceActions">
+        <button type="button" class="btn" id="hceDemo" data-hce="demo">Завантажити числовий приклад</button>
+        <button type="button" class="btn" id="hceGenomic" data-hce="genomic">Завантажити геномний пілот</button>
+        <button type="button" class="btn" id="hceTemplate" data-hce="template">Зберегти приклад JSON</button>
+        <button type="button" class="btn" id="hceRun" disabled data-hce="run">Порівняти моделі</button>
+        <button type="button" class="btn" id="hceSave" disabled data-hce="save">Зберегти звіт</button>
+      </div>
+      <p class="hmG25Meta" id="hceStatus" role="status">Завантаж JSON або відкрий числовий приклад.</p>
+      <div id="hceResult" aria-live="polite"></div>
+      <div class="hmHarmonySection" id="harmonyPersonalSection">
+        <div class="hmHarmonySectionHead"><div><h4 id="hpTitle">Особистий VCF · дослідницький режим</h4>
+          <p id="hpIntro">Локальне порівняння з п’ятьма референсами через HARMONY. Результат потребує незалежної перевірки.</p></div></div>
+        <div class="hmG25Controls">
+          <label><span id="hpFileLabel">Однозразковий VCF</span><input id="hpFile" type="file" accept=".vcf"></label>
+          <label><span id="hpBuildLabel">Збірка геному</span><select id="hpBuild"><option value="">—</option><option value="GRCh37">GRCh37 / hg19</option></select></label>
+        </div>
+        <details class="hmHarmonySection">
+          <summary id="hpRefsTitle">Референси HARMONY · додаткові групи HGDP</summary>
+          <div class="hmG25Controls" id="hpRefControls"></div>
+          <p class="hmG25Meta" id="hpPanelStatus"></p>
+          <button type="button" class="btn" id="hpRefsReset">Відновити стандартні референси</button>
+        </details>
+        <button type="button" class="btn hmHarmonyAction" id="hpRun" disabled>Аналізувати локально</button>
+        <p class="hmG25Meta" id="hpStatus" role="status">Вибери VCF та підтвердь збірку. Дані обробляються на цьому пристрої.</p>
+        <div id="hpResult" aria-live="polite"></div>
+        <details class="hmHarmonySection">
+          <summary id="hpAuditTitle">Зовнішня перевірка HGDP · агреговані результати</summary>
+          <button type="button" class="btn hmHarmonyAction" id="hpAuditShow">Показати результати HGDP</button>
+          <div id="hpAuditResult" aria-live="polite"></div>
+        </details>
+      </div>
+      <details class="hmHarmonySection"><summary data-hce="format">Формат даних і метод</summary>
+        <p class="hmG25Meta" data-hce="formatText">Збережи приклад JSON як шаблон. Поля features задають назви, шари й одиниці. Кожна модель містить train та calibration із різними id і values. observed містить спостереження. Необов’язковий validation містить відкладені реплікації з truth, де null означає історію поза набором. Порівняння використовує регуляризовану коваріаційну відстань і частку калібрувальних оцінок не нижчих за спостережену.</p>
+      </details>
+      <div class="hmHarmonySection">
+        <div class="hmHarmonySectionHead"><div><h4 data-hce="benchTitle">HARMONY-SYN-001 · числова перевірка</h4><p data-hce="benchIntro">Три незалежні набори навчання й калібрування, п’ять штучних сценаріїв. Генотипи не використовуються.</p></div></div>
+        <div class="hmHceActions">
+          <button type="button" class="btn" id="hceBenchRun" data-hce="benchRun">Запустити SYN-001</button>
+          <button type="button" class="btn" id="hceBenchSave" disabled data-hce="benchSave">Зберегти звіт SYN-001</button>
+        </div>
+        <div id="hceBenchResult" aria-live="polite"></div>
+      </div>
+      <div class="hmHarmonySection">
+        <div class="hmHarmonySectionHead"><div><h4 data-hce="pilotTitle">HARMONY-SYN-001 · геномний пілот</h4><p data-hce="pilotIntro">477 перевірочних і навчальних симуляцій та один окремий приклад.</p></div></div>
+        <button type="button" class="btn" id="hcePilotReport" data-hce="pilotReport">Переглянути результати геномного пілота</button>
+        <div id="hcePilotResult" aria-live="polite"></div>
+      </div>
+      <div class="hmHarmonySection">
+        <div class="hmHarmonySectionHead"><div><h4 data-hce="synTitle">HARMONY-SYN-003 · розширений прогін</h4><p data-hce="synIntro">Дві серії, п’ять кандидатних історій і два сценарії поза набором.</p></div></div>
+        <div class="hmHceActions">
+          <select id="hceSynBatch" aria-label="SYN-003 batch"><option value="0">Batch 0</option><option value="1">Batch 1</option></select>
+          <button type="button" class="btn" id="hceSynLoad" data-hce="synLoad">Завантажити серію</button>
+          <button type="button" class="btn" id="hceSynReport" data-hce="synReport">Переглянути порівняння</button>
+        </div>
+        <div id="hceSynResult" aria-live="polite"></div>
+      </div>
+      <div class="hmHarmonySection">
+        <div class="hmHarmonySectionHead"><div><h4 data-hce="syn4Title">HARMONY-SYN-004 · перевірка параметрів</h4><p data-hce="syn4Intro">Дві серії зі змінними параметрами, граничними та сторонніми сценаріями.</p></div></div>
+        <div class="hmHceActions">
+          <select id="hceSyn4Batch" aria-label="SYN-004 batch"><option value="0">Batch 0</option><option value="1">Batch 1</option></select>
+          <button type="button" class="btn" id="hceSyn4Load" data-hce="synLoad">Завантажити серію</button>
+          <button type="button" class="btn" id="hceSyn4Report" data-hce="synReport">Переглянути порівняння</button>
+        </div>
+        <div id="hceSyn4Result" aria-live="polite"></div>
+      </div>
+    </section>
+
     <section class="hmHarmonySection" aria-labelledby="harmonyArchitectureTitle">
       <div class="hmHarmonySectionHead">
         <div><h3 id="harmonyArchitectureTitle">Архітектура HARMONY</h3><p>Кожен шар має зберігати власний результат, якість і невизначеність.</p></div>
@@ -1724,7 +1839,7 @@
         <article class="hmHarmonyModule">
           <span class="hmHarmonyModuleTag">CONSISTENCY ENGINE</span><h4>Узгодженість і суперечності</h4>
           <p>Порівняння спільних прогнозів моделей; суперечності та невизначеність залишаються видимими.</p>
-          <span class="hmHarmonyModuleState">ПРОЄКТУЄТЬСЯ</span>
+          <span class="hmHarmonyModuleState">ПРОТОТИП V1</span>
         </article>
         <article class="hmHarmonyModule">
           <span class="hmHarmonyModuleTag">DEMOGRAPHIC INFERENCE</span><h4>Кандидатні історії</h4>
@@ -1928,6 +2043,9 @@
         <option value="classic" data-hm-uk="Класична (багатоколірна)">Classic (multicolor)</option>
         <option value="blue" data-hm-uk="Синя">Blue</option>
         <option value="purple" data-hm-uk="Фіолетова">Purple</option>
+        <option value="ocean" data-hm-uk="Океан">Ocean</option>
+        <option value="emerald" data-hm-uk="Смарагдова">Emerald</option>
+        <option value="sunset" data-hm-uk="Захід сонця">Sunset</option>
         <option value="heat" data-hm-uk="Теплова">Heat</option>
       </select>
     </div>
@@ -2022,6 +2140,7 @@
 </div><!-- /hmApp -->
 
 
+<script src="./js/snp-holdout.js"></script>
 <script src="./js/inline-06.js"></script>
 
 
@@ -2029,8 +2148,24 @@
 
 <script src="./js/inline-08.js"></script>
 <script src="./js/gcie.js"></script>
+
 <script src="./js/harmony-g25-audit.js"></script>
 <script src="./js/harmony-global25.js"></script>
+<script src="./js/harmony-consistency-engine.js"></script>
+<script src="./js/harmony-consistency-anchors.js"></script>
+<script src="./js/harmony-validation-diagnostics.js"></script>
+<script src="./js/harmony-model-ensemble.js"></script>
+<script src="./js/harmony-open-set-gate.js"></script>
+<script src="./js/harmony-personal.js"></script>
+<script src="./data/harmony/hgdp-frequency-v1.js"></script>
+<script src="./js/harmony-hgdp-panel.js"></script>
+<script src="./js/harmony-personal-ui.js"></script>
+<script src="./data/harmony/syn001-genomic-pilot-v1.js"></script>
+<script src="./data/harmony/syn003-v1.js"></script>
+<script src="./data/harmony/syn004-v1.js"></script>
+<script src="./data/harmony/hgdp-audit-v1.js"></script>
+<script src="./js/harmony-syn001.js"></script>
+<script src="./js/harmony-consistency-ui.js"></script>
 <script src="./js/chronos-runner.js"></script>
 
 
@@ -2044,6 +2179,8 @@
 
 <script id="helixThemeJs" src="./js/inline-12.js"></script>
 
+<script src="./js/map-gradient.js"></script>
+<script src="./js/map-atlas.js"></script>
 <script id="helixWorldMapJs" src="./js/inline-13.js"></script>
 
 <script src="./js/inline-14.js"></script>
@@ -2058,6 +2195,9 @@
 <script src="./js/inline-18.js"></script>
 <div id="helixToast" role="status" aria-live="polite"></div>
 <script src="./js/ui-i18n.js"></script>
+<script src="./js/lab-dashboard.js"></script>
+<script src="./js/lab-pca-ui.js"></script>
+<script src="./js/lab-workspace-ui.js"></script>
 <script src="./js/command-search.js"></script>
 <script src="./js/scientific-workspace.js"></script>
 </body>

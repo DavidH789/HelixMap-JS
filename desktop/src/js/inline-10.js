@@ -4,8 +4,8 @@
   // process is "running" — heuristic: this codebase's own convention is
   // that in-progress messages end with an ellipsis ("…" or "..."),
   // while done/ready/error messages don't. No existing function is touched.
-  var EXTRA_IDS = ["status", "valStatus", "realG1000Status"];
-  var SKIP_IDS = { v12Status:1, pcaStabStatus:1 }; // these already render their own bar
+  var EXTRA_IDS = ["status", "realG1000Status"];
+  var SKIP_IDS = { v12Status:1, pcaStabStatus:1, valStatus:1, benchmarkHoldoutStatus:1 }; // these already render their own bar
 
   function isRunning(text){
     var t = (text || "").trim();

@@ -487,44 +487,57 @@ html[data-hm-ui="scientific"] .hm010Opacity{flex:1;min-width:0;width:100%;accent
 html[data-hm-ui="scientific"] .hm010OpacityRow output{font-size:.77rem;font-weight:600;min-width:3.5em;text-align:right;font-variant-numeric:tabular-nums}
 html[data-hm-ui="scientific"] .hm009Settings .hm009BorderRow span{line-height:1.4}
 html[data-hm-ui="scientific"] .hm009Settings .hm009BorderRow input{flex:0 0 auto}
-html[data-hm-ui="scientific"].helix-light #hmWorldMapFullSvg .hm009GradientBorders path{stroke:rgba(255,255,255,.88);stroke-width:.7}
+html[data-hm-ui="scientific"].helix-light #hmWorldMapFullSvg .hm009GradientBorders path{stroke:rgba(255,255,255,.78);stroke-width:1.05}
 
 /* Full world map overlays */
 .hmMapZoom,.hmMapDistance{display:none}
 html[data-hm-ui="scientific"] .hm008MapCanvas{container-type:inline-size}
 html[data-hm-ui="scientific"].helix-light #hmWorldMapFullSvg.hm009GradientShown{
-  background:linear-gradient(145deg,#90bef1,#abd5f6 55%,#d3e8fa)!important
+  background:linear-gradient(165deg,#8ab9f3,#a1cdf8 52%,#d6e5fc)!important
 }
-html[data-hm-ui="scientific"] .hm008MapCanvas .hm009Mode .modeTab{border:0!important;border-radius:999px!important;background:transparent!important}
+html[data-hm-ui="scientific"] .hm008MapCanvas .hm009Mode{right:14px;top:14px;padding:6px;box-shadow:0 3px 14px #2824752b;backdrop-filter:blur(8px)}
+html[data-hm-ui="scientific"] .hm008MapCanvas .hm009Mode .modeTab{border:0!important;border-radius:999px!important;background:transparent!important;font-weight:600}
+@container (min-width:720px){
+  html[data-hm-ui="scientific"] .hm008MapCanvas .hm009Mode .modeTab{padding:8px 16px;font-size:.88rem}
+}
 html[data-hm-ui="scientific"] .hm008MapCanvas .hm009Mode .modeTab.active{background:linear-gradient(125deg,#7865ff,#5036da)!important}
 html[data-hm-ui="scientific"] .hmMapZoom,
 html[data-hm-ui="scientific"] .hmMapDistance:not([hidden]){
   display:grid;position:absolute;z-index:2;background:color-mix(in srgb,var(--panel) 92%,transparent);
   color:var(--ink);box-shadow:0 3px 12px #20205a24;border-radius:12px
 }
-html[data-hm-ui="scientific"] .hmMapZoom{top:12px;left:12px;overflow:hidden}
-.hmMapZoom button{color:inherit;background:transparent;border:0;width:38px;height:36px;font:600 21px/1 system-ui;cursor:pointer}
-.hmMapZoom button+button{border-top:1px solid var(--line-soft)}
-.hmMapZoom button:hover{background:#796aff28}
+html[data-hm-ui="scientific"] .hmMapZoom{top:14px;left:14px;background:none;box-shadow:none}
+.hmMapZoom button{display:grid;place-items:center;color:inherit;background:color-mix(in srgb,var(--panel) 95%,transparent);border:0;border-radius:12px;width:41px;height:38px;padding:0;font:600 22px/1 system-ui;cursor:pointer;box-shadow:0 2px 8px #2a317d24}
+.hmMapZoom button[hidden]{display:none}
+.hmMapZoom button:first-child{border-radius:12px 12px 0 0}
+.hmMapZoom button:nth-child(2){border-radius:0 0 12px 12px;border-top:1px solid var(--line-soft)}
+.hmMapZoom button:nth-child(n+3){margin-top:8px}
+.hmMapZoom button:hover,.hmMapZoom button:focus-visible{color:var(--accent);background:var(--panel)}
+.hmMapZoom svg{width:21px;height:21px;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;fill:none}
+.hmBorderToggle[aria-pressed="true"]{color:var(--accent)}
 html[data-hm-ui="scientific"] #uxPanel-worldmap .hmWorldControls [data-wzoom-full]{display:none!important}
 html[data-hm-ui="scientific"] .hmMapDistance:not([hidden]){
-  bottom:12px;right:12px;box-sizing:content-box;padding:7px 14px 10px;text-align:center;
-  font:600 11px system-ui;white-space:nowrap;grid-template-columns:100%;pointer-events:none
+  bottom:14px;right:14px;box-sizing:content-box;padding:9px 18px 12px;
+  font:600 11px system-ui;white-space:nowrap;grid-template-columns:1fr auto 1fr;pointer-events:none
 }
-.hmMapDistance:after{content:"";height:5px;border:2px solid currentColor;border-top:0;margin-top:4px}
+.hmMapDistance span:nth-child(2){text-align:center}
+.hmMapDistance span:last-child{text-align:right;margin-right:-9px}
+.hmMapDistance:after{content:"";grid-column:1/-1;height:6px;border:2px solid currentColor;border-top:0;margin-top:4px;background:linear-gradient(currentColor,currentColor) center/2px 5px no-repeat}
 html[data-hm-ui="scientific"] #hmWorldMapFullLegend:has(.hm009LegendRow){border-radius:14px!important;padding:10px 14px;gap:7px}
 .hm009LegendRow{display:grid;grid-template-columns:1fr 1fr;width:clamp(165px,21cqw,225px);gap:5px}
 .hm009LegendRow span:last-child{text-align:right}
 html[data-hm-ui="scientific"] #uxPanel-worldmap .hm009LegendRow .hmWorldLegendBar{grid-area:1/1/2/3;width:100%;max-width:none;height:14px;border-radius:20px}
-@container (max-width:560px){
+@container (max-width:720px){
   html[data-hm-ui="scientific"] .hmMapDistance:not([hidden]){display:none}
   .hmMapZoom button{width:30px;height:28px;font-size:17px}
   html[data-hm-ui="scientific"] #hmWorldMapFullLegend:has(.hm009LegendRow){padding:5px 8px;gap:2px;font-size:11px}
   html[data-hm-ui="scientific"] #uxPanel-worldmap .hm009LegendRow .hmWorldLegendBar{height:7px}
 }
-@container (max-width:360px){
+@container (max-width:410px){
   html[data-hm-ui="scientific"] .hmMapZoom{display:flex;top:6px;left:5px}
-  html[data-hm-ui="scientific"] .hm009Mode{top:5px;right:5px}
+  .hmMapZoom button:nth-child(n){margin:0;border-radius:7px;width:26px}
+  html[data-hm-ui="scientific"] .hm008MapCanvas .hm009Mode{top:5px;right:5px;padding:2px}
+  html[data-hm-ui="scientific"] .hm008MapCanvas .hm009Mode .modeTab{font-size:.7rem;padding:4px 6px}
 }
 #hmWorldMapFullSvg .hmLandBase{fill:#1a2233}
 .helix-light #hmWorldMapFullSvg .hmLandBase{fill:#efeffb}

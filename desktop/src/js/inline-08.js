@@ -33,10 +33,9 @@
       p.classList.toggle("active", on);
       p.style.display = on ? "block" : "none";
     });
-    if (name === "lab" && !window.__labBooted) {
+    if (name === "lab" && window.__admixReady && !window.__labBooted) {
       window.__labBooted = true;
-      try { if (typeof QualityV6 === "function") QualityV6(); } catch (e) {}
-      try { if (typeof v7Init === "function") v7Init(); } catch (e) {}
+      // Reference inventory is rendered when its Lab tab opens, after panel initialization.
       try { if (typeof v8Init === "function") v8Init(); } catch (e) {}
       try { if (typeof v9Init === "function") v9Init(); } catch (e) {}
       try { if (typeof v9cInit === "function") v9cInit(); } catch (e) {}
@@ -50,6 +49,10 @@
     } catch (e) {}
   }
   window.__helixShowUx = showUx;
+  window.addEventListener("helix-reference-ready", function () {
+    var lab = document.getElementById("uxPanel-lab");
+    if (window.__admixReady && lab && lab.classList.contains("active")) showUx("lab");
+  });
   var navigationFromHistory = false;
   var hashToNav = { home: "home", results: "results", ethnicity: "ethnicity", matching: "matching", map: "map", worldmap: "map", pca: "pca", snp: "snp", refpanel: "refpanel", gcie: "gcie", harmony: "harmony", compare: "compare", reports: "reports", lab: "lab", settings: "settings" };
   window.helixNavigate = function (destination) {

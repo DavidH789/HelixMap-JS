@@ -6,7 +6,8 @@ const { app, BrowserWindow } = require('electron');
 
 async function verifyPcaStability() {
   const win = new BrowserWindow({ show: false, webPreferences: { backgroundThrottling: false } });
-  await win.loadFile(path.resolve(__dirname, '../src/index.html'), { hash: 'lab' });
+  const appRoot = process.env.HELIX_SMOKE_APP_ROOT || path.resolve(__dirname, '..');
+  await win.loadFile(path.join(appRoot, 'src', 'index.html'), { hash: 'lab' });
 
   const results = await win.webContents.executeJavaScript(`(async () => {
     const deadline = Date.now() + 60000;
@@ -14,6 +15,19 @@ async function verifyPcaStability() {
       await new Promise(resolve => setTimeout(resolve, 100));
     if (!window.__admixReady) throw new Error('Reference panel did not load');
     window.helixNavigate('lab');
+    const appearances = [];
+    for (const lang of ['uk', 'en']) {
+      window.HelixI18n.setLang(lang);
+      for (const theme of ['Dark', 'Light']) {
+        document.getElementById('themeBtn' + theme).click();
+        await new Promise(resolve => setTimeout(resolve, 0));
+        appearances.push([
+          document.documentElement.lang,
+          document.documentElement.classList.contains('helix-light'),
+          document.getElementById('hmLabTab-pca').textContent.trim()
+        ]);
+      }
+    }
     document.getElementById('hmLabTab-pca').click();
     document.getElementById('pcaStabRunAll').click();
     const status = document.getElementById('pcaStabStatus');
@@ -26,7 +40,7 @@ async function verifyPcaStability() {
     return {
       status: status.textContent,
       progress: document.getElementById('pcaStabBar').parentElement.getAttribute('aria-valuenow'),
-      table, chart,
+      table, chart, appearances,
       populations: document.getElementById('pcaStabNPop').textContent,
       ldRows: document.querySelectorAll('#pcaStabLdOut tbody tr').length,
       lopoRows: document.querySelectorAll('#pcaStabLopoOut tbody tr').length,
@@ -39,6 +53,10 @@ async function verifyPcaStability() {
   assert.deepEqual(results.chart, results.table);
   assert.deepEqual(results.chart.map(([fraction]) => fraction), ['20%', '30%', '40%']);
   assert.ok(results.ldRows && results.lopoRows && results.qualityReady);
+  assert.deepEqual(results.appearances, [
+    ['uk', false, 'Стабільність PCA'], ['uk', true, 'Стабільність PCA'],
+    ['en', false, 'PCA stability'], ['en', true, 'PCA stability']
+  ]);
 
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'helix-pca-smoke-'));
   const csvPath = path.join(temp, 'result.csv');

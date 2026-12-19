@@ -1,11 +1,27 @@
 const { app, BrowserWindow, shell, Menu, ipcMain, dialog } = require('electron');
-const { spawn } = require('node:child_process');
+const { spawn, execFile } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
 
 const isExternalUrl = (value) => /^https?:\/\//i.test(value);
 let chronosProcess = null;
 let mainWindow = null;
+
+function stopChronos(child) {
+  if (!child || !child.pid || child.exitCode != null || child.signalCode != null) return false;
+  if (!child.stopRequest) {
+    // PyInstaller --onefile launches a second process that owns the simulation.
+    child.stopRequest = process.platform === 'win32'
+      ? new Promise(resolve => {
+          const taskkill = path.join(process.env.SystemRoot, 'System32', 'taskkill.exe');
+          execFile(taskkill, ['/PID', String(child.pid), '/T', '/F'], { windowsHide: true },
+            error => resolve(!error));
+        })
+      : Promise.resolve(child.kill());
+    child.stopRequest.then(stopped => { if (!stopped) child.stopRequest = null; });
+  }
+  return child.stopRequest;
+}
 
 function chronosLocations() {
   const resources = process.resourcesPath || __dirname;
@@ -61,36 +77,38 @@ ipcMain.handle('chronos:run', async (event, options = {}) => {
   let stderr = '';
 
   return await new Promise((resolve, reject) => {
-    const clear = () => { if (chronosProcess === child) chronosProcess = null; };
+    const onDestroyed = () => stopChronos(child);
+    target.once('destroyed', onDestroyed);
+    const clear = () => {
+      target.removeListener('destroyed', onDestroyed);
+      if (chronosProcess === child) chronosProcess = null;
+    };
+    function sendLine(line) {
+      if (!line.trim() || target.isDestroyed()) return;
+      let payload;
+      try { payload = JSON.parse(line); }
+      catch { payload = { event: 'log', message: line }; }
+      target.send('chronos:event', payload);
+    }
     child.stdout.on('data', chunk => {
       stdoutBuffer += chunk.toString();
       const lines = stdoutBuffer.split(/\r?\n/);
       stdoutBuffer = lines.pop() || '';
-      for (const line of lines) {
-        if (!line.trim()) continue;
-        try { target.send('chronos:event', JSON.parse(line)); }
-        catch { target.send('chronos:event', { event: 'log', message: line }); }
-      }
+      lines.forEach(sendLine);
     });
     child.stderr.on('data', chunk => { stderr += chunk.toString(); });
     child.on('error', error => { clear(); reject(error); });
-    child.on('close', code => {
+    child.on('close', async code => {
       clear();
-      if (stdoutBuffer.trim()) {
-        try { target.send('chronos:event', JSON.parse(stdoutBuffer)); }
-        catch { target.send('chronos:event', { event: 'log', message: stdoutBuffer }); }
-      }
+      sendLine(stdoutBuffer);
       if (code === 0) resolve({ ok: true });
+      else if (await child.stopRequest) resolve({ ok: false, canceled: true });
       else reject(new Error(stderr.trim() || `CHRONOS worker exited with code ${code}.`));
     });
   });
 });
 
-ipcMain.handle('chronos:cancel', async () => {
-  if (!chronosProcess) return false;
-  chronosProcess.kill();
-  return true;
-});
+ipcMain.handle('chronos:cancel', () => stopChronos(chronosProcess));
 
 function createWindow() {
   const win = new BrowserWindow({

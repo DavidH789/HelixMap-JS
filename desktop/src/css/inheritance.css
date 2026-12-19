@@ -1,0 +1,181 @@
+.hmInheritance {
+  --inheritance-mom: #e571af;
+  --inheritance-dad: #27b8ad;
+  --inheritance-ambiguous: #8996a9;
+  --inheritance-conflict: #eb9655;
+  --inheritance-missing: #697787;
+  container: hm-inheritance / inline-size;
+  min-width: 0;
+}
+
+.hmInheritance [hidden] { display: none !important; }
+.hmInheritance h2, .hmInheritance h3 { margin: 0; }
+.hmInheritance p {
+  margin: 5px 0 0;
+  color: var(--ink-dim);
+  font-size: .83rem;
+  line-height: 1.5;
+}
+.hmInheritanceHeader, .hmInheritanceMap > header, .hmInheritanceInspector {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 18px;
+}
+.hmInheritanceHeader {
+  margin-bottom: 16px;
+  padding: 16px 18px;
+  border: 1px solid var(--line-soft);
+  border-radius: 15px;
+  background: linear-gradient(115deg, var(--panel-2), color-mix(in srgb, var(--accent) 10%, var(--panel)));
+}
+.hmInheritanceHeader h2 { font-size: clamp(1.4rem, 4cqi, 2rem); letter-spacing: -.035em; }
+.hmInheritanceOverview {
+  display: grid;
+  grid-template-columns: minmax(175px, 1fr) minmax(0, 2.3fr);
+  gap: 12px;
+}
+.hmInheritanceShare, .hmInheritanceImport, .hmInheritanceMap {
+  min-width: 0;
+  margin: 0;
+  padding: 15px;
+  border: 1px solid var(--line-soft);
+  border-radius: 14px;
+  background: var(--panel-2);
+}
+.hmInheritance h3 { font-size: .98rem; }
+.hmInheritanceRatio {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  margin: 11px 0 5px;
+}
+.hmInheritanceRatio > span {
+  padding-top: 7px;
+  border-top: 4px solid var(--inheritance-mom);
+  color: var(--ink-dim);
+  font-size: .79rem;
+}
+.hmInheritanceRatio > span:last-child { border-color: var(--inheritance-dad); }
+.hmInheritanceRatio strong {
+  display: block;
+  color: var(--ink);
+  font-size: clamp(1.36rem, 4cqi, 2.05rem);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.045em;
+}
+.hmInheritanceFiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 10px 0 7px;
+}
+.hmInheritanceFiles label { display: grid; gap: 5px; min-width: 0; }
+.hmInheritanceFileRow { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-top: 10px; }
+.hmInheritanceSoloFile { display: grid; gap: 5px; flex: 1 1 220px; min-width: 0; }
+.hmInheritanceFiles label span, .hmInheritanceSoloFile span, .hmInheritanceMap label span { font-size: .81rem; font-weight: 700; }
+.hmInheritanceImport input[type="file"] {
+  width: 100%;
+  min-width: 0;
+  padding: 4px;
+  border: 1px solid var(--line-soft);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--ink-dim);
+  font: inherit;
+  font-size: .72rem;
+}
+.hmInheritanceImport input[type="file"]::file-selector-button {
+  margin-inline-end: 5px;
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--panel-2);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+.hmInheritanceActions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.hmInheritanceImport .hmInheritanceActions { margin-top: 9px; }
+.hmInheritanceTrio { margin-top: 12px; }
+.hmInheritanceTrio summary { width: fit-content; color: var(--ink-dim); font-size: .84rem; font-weight: 700; cursor: pointer; }
+.hmInheritanceTrio form { margin-top: 8px; }
+.hmInheritanceButton, .hmInheritanceMap select {
+  min-height: 34px;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-size: .8rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+.hmInheritancePrimary { background: color-mix(in srgb, var(--accent) 18%, var(--panel)); }
+.hmInheritanceButton:hover:not(:disabled) { border-color: var(--accent); }
+.hmInheritanceButton:disabled { opacity: .45; cursor: default; }
+.hmInheritance :is(button, select, input):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.hmInheritance .hmInheritanceStatus { margin-top: 12px; }
+.hmInheritanceMap { margin-top: 12px; }
+.hmInheritanceMap header label { display: flex; align-items: center; gap: 8px; }
+.hmInheritanceLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 14px 0 12px;
+  color: var(--ink-dim);
+  font-size: .78rem;
+}
+.hmInheritanceLegend div { display: flex; align-items: center; gap: 5px; }
+.hmInheritanceLegend div::before { content: ''; width: 9px; height: 9px; border-radius: 2px; }
+.hmInheritanceLegend [data-state="assigned"]::before { background: linear-gradient(90deg, var(--inheritance-mom) 50%, var(--inheritance-dad) 50%); }
+.hmInheritanceLegend [data-state="ambiguous"]::before { background: var(--inheritance-ambiguous); }
+.hmInheritanceLegend [data-state="conflict"]::before { background: var(--inheritance-conflict); }
+.hmInheritanceLegend [data-state="missing"]::before { background: var(--inheritance-missing); }
+.hmInheritanceLegend dd { margin: 0; font-weight: 700; color: var(--ink); }
+.hmInheritanceTrack { display: grid; grid-template-columns: 3em minmax(0, 1fr); gap: 3px 8px; }
+.hmInheritanceTrackLabels { display: grid; grid-template-rows: 30px 30px; gap: 2px; align-items: center; font-size: .78rem; }
+.hmInheritancePlot {
+  position: relative;
+  border-inline: 1px solid var(--line-soft);
+  border-radius: 5px;
+  background: linear-gradient(to bottom, var(--panel) 30px, transparent 30px 32px, var(--panel) 32px);
+}
+.hmInheritancePlot canvas { display: block; width: 100%; height: 62px; cursor: crosshair; }
+.hmInheritancePlot span {
+  position: absolute;
+  inset-block: 0;
+  width: 2px;
+  transform: translateX(-50%);
+  border-block: 4px solid var(--ink);
+  background: color-mix(in srgb, var(--ink) 54%, transparent);
+  pointer-events: none;
+}
+.hmInheritanceAxis {
+  grid-column: 2;
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  color: var(--ink-dim);
+  font-size: .74rem;
+  font-variant-numeric: tabular-nums;
+}
+.hmInheritanceInspector {
+  min-height: 63px;
+  margin-top: 10px;
+  padding: 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: 9px;
+  background: var(--panel);
+}
+#inheritanceMarker { display: grid; gap: 4px; font-size: .81rem; overflow-wrap: anywhere; }
+#inheritanceMarker span { color: var(--ink-dim); }
+
+@container hm-inheritance (max-width: 640px) {
+  .hmInheritanceOverview { grid-template-columns: 1fr; }
+}
+@container hm-inheritance (max-width: 395px) {
+  .hmInheritanceFiles { grid-template-columns: 1fr; }
+}

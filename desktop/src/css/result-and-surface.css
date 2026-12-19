@@ -1,0 +1,345 @@
+/* Glass surfaces share the existing violet and blue palette. */
+@media screen {
+  html[data-hm-surface="glass"] {
+    --hm-glass-face: rgb(255 255 255 / .52);
+    --hm-glass-foot: rgb(246 242 255 / .26);
+    --hm-glass-edge: rgb(255 255 255 / .84);
+    --hm-glass-rim: rgb(90 62 164 / .19);
+    --hm-glass-highlight: rgb(255 255 255 / .93);
+    --hm-glass-glare: rgb(255 255 255 / .59);
+    --hm-glass-shadow: 0 13px 30px -15px rgb(75 49 153 / .5), 0 3px 9px -4px rgb(71 45 138 / .26);
+    --hm-glass-violet: #ad94fa;
+    --hm-glass-blue: #92bdf6;
+    --hm-glass-floor: #e7e4fa;
+    --hm-glass-control: rgb(255 255 255 / .47);
+    --hm-glass-hero: rgb(255 255 255 / .77);
+    --hm-glass-hero-violet: rgb(160 131 243 / .36);
+    --hm-glass-surface: linear-gradient(152deg, var(--hm-glass-face), var(--hm-glass-foot));
+    --hm-glass-bevel: inset 0 1px var(--hm-glass-highlight), inset 0 -1px var(--hm-glass-rim);
+  }
+  html[data-hm-surface="glass"]:not(.helix-light) {
+    --hm-glass-face: rgb(41 37 76 / .63);
+    --hm-glass-foot: rgb(22 21 48 / .39);
+    --hm-glass-edge: rgb(192 179 251 / .34);
+    --hm-glass-rim: rgb(9 10 32 / .65);
+    --hm-glass-highlight: rgb(224 211 255 / .32);
+    --hm-glass-glare: rgb(208 189 255 / .17);
+    --hm-glass-shadow: 0 13px 30px -14px rgb(0 0 0 / .74), 0 3px 10px -5px rgb(2 1 14 / .65);
+    --hm-glass-violet: #5438a1;
+    --hm-glass-blue: #274e87;
+    --hm-glass-floor: #15152a;
+    --hm-glass-control: rgb(44 41 78 / .74);
+    --hm-glass-hero: rgb(47 43 87 / .82);
+    --hm-glass-hero-violet: rgb(129 95 242 / .41);
+  }
+  html[data-hm-surface="glass"] body,
+  html[data-hm-surface="glass"].helix-light body {
+    background:
+      radial-gradient(ellipse at 52% -20%, var(--hm-glass-glare), transparent 61%),
+      radial-gradient(ellipse at 94% 17%, var(--hm-glass-violet), transparent 58%),
+      radial-gradient(ellipse at 10% 84%, var(--hm-glass-blue), transparent 57%),
+      linear-gradient(127deg, transparent 20%, var(--hm-glass-glare) 52%, transparent 63%),
+      var(--hm-glass-floor) !important;
+    background-attachment: fixed !important;
+  }
+  html[data-hm-surface="glass"] :is(.hmNav, .hmTopbar, .hmRight) {
+    background: var(--hm-glass-surface);
+    border-color: var(--hm-glass-edge);
+  }
+  html[data-hm-surface="glass"] :is(.hmNav, .hmTopbar) {
+    backdrop-filter: blur(16px) saturate(145%);
+    box-shadow: var(--hm-glass-bevel), var(--hm-glass-shadow);
+  }
+  @media (min-width: 850px) {
+    html[data-hm-surface="glass"] .hmNav {
+      box-sizing: border-box;
+      margin: 7px 0 7px 7px;
+      top: 7px;
+      height: calc(100vh - 14px);
+      border: 1px solid var(--hm-glass-edge);
+      border-radius: 17px;
+    }
+    html[data-hm-surface="glass"] .hmTopbar {
+      margin: 7px 10px 0 9px;
+      top: 7px;
+      border: 1px solid var(--hm-glass-edge);
+      border-radius: 16px;
+    }
+  }
+  html[data-hm-surface="glass"] :is(.hmMain,.desktopMain,.hmRight,.hmHome) :is(.card:not(.hmHomeDropCard),.hmOvCard,.hmStatCard,.hmRightCard,.hmLabJumpCard,.hmLabRecent,.hmLabMetric,.hmSettingsGroup) {
+    background: var(--hm-glass-surface) !important;
+    border-color: var(--hm-glass-edge) !important;
+    box-shadow: var(--hm-glass-bevel), var(--hm-glass-shadow) !important;
+  }
+  html[data-hm-surface="glass"] #uxPanel-pca > #pcaCard {
+    background: linear-gradient(150deg, var(--hm-glass-foot), transparent 72%) !important;
+    border-color: var(--hm-glass-edge) !important;
+  }
+  html[data-hm-surface="glass"] #pcaCard .hmPcaHero {
+    background:
+      linear-gradient(120deg, transparent 37%, var(--hm-glass-glare) 57%, transparent 69%),
+      radial-gradient(ellipse at 90% 0%, var(--hm-glass-hero-violet), transparent 75%),
+      linear-gradient(110deg, var(--hm-glass-hero), var(--hm-glass-foot)) !important;
+    border: 1px solid var(--hm-glass-edge);
+    box-shadow: var(--hm-glass-bevel), var(--hm-glass-shadow);
+  }
+  html[data-hm-surface="glass"] #pcaCard :is(.hmPcaInspector, .hmPcaMethod, #hmPcaPopInspector, #pcaContextTabs, #pcaViewTabs, .hmPcaChartColumn > .hmInlineStyle39) {
+    background: var(--hm-glass-surface);
+    border-color: var(--hm-glass-edge);
+    box-shadow: var(--hm-glass-bevel), var(--hm-glass-shadow);
+  }
+  html[data-hm-surface="glass"] #pcaCard .hmPcaChartColumn > .hmInlineStyle39 {
+    padding: 7px;
+    border-radius: 15px;
+  }
+  html[data-hm-surface="glass"] #pcaCard #pcaSvg {
+    border-radius: 9px;
+  }
+  html[data-hm-surface="glass"] #pcaCard :is(#pcaContextTabs,#pcaViewTabs,#pcaOptTabs) .modeTab:not(.active) {
+    background: var(--hm-glass-control) !important;
+    border-color: var(--hm-glass-rim) !important;
+    box-shadow: inset 0 1px var(--hm-glass-highlight);
+  }
+  html[data-hm-surface="glass"] #pcaCard :is(#pcaContextTabs,#pcaViewTabs,#pcaOptTabs) .modeTab.active,
+  html[data-hm-surface="glass"] .hmNav .hmNavItem.active {
+    background:
+      linear-gradient(147deg, rgb(255 255 255 / .17), transparent 49%),
+      var(--grad) !important;
+    box-shadow: inset 0 1px rgb(255 255 255 / .43), 0 5px 13px rgb(87 55 200 / .32);
+  }
+  html[data-hm-surface="glass"] .hmTopbar .langToggle {
+    background: var(--hm-glass-control) !important;
+    box-shadow: inset 0 1px var(--hm-glass-highlight);
+  }
+  html[data-hm-surface="glass"] .hmNav .hmNavItem {
+    border: 1px solid var(--hm-glass-edge);
+    background: linear-gradient(145deg, var(--hm-glass-control), transparent);
+    box-shadow: inset 0 1px var(--hm-glass-highlight);
+  }
+  html[data-hm-surface="glass"] .hmNav .hmNavItem:not(.active):is(:hover,:focus-visible) {
+    background: var(--hm-glass-control);
+    border-color: var(--hm-glass-rim);
+  }
+  html[data-hm-surface="glass"] .hmNav .hmNavItem.active {
+    background: linear-gradient(145deg, rgb(255 255 255 / .19), transparent 65%),
+      color-mix(in srgb, #5436cc 89%, transparent) !important;
+    border-color: var(--hm-glass-edge) !important;
+  }
+  @media (forced-colors: active) {
+    html[data-hm-surface="glass"] :is(.hmNav, .hmTopbar) {backdrop-filter:none}
+  }
+}
+
+#realVsFullCard, #corrDiagCard {
+  margin-block: 16px;
+  padding: clamp(12px, 2vw, 20px);
+  border: 1px solid var(--line-soft);
+  border-radius: 16px;
+  background: var(--panel-2);
+  container-type: inline-size;
+}
+html[data-hm-surface="glass"] :is(#realVsFullCard,#corrDiagCard) {
+  background: var(--hm-glass-surface);
+  border-color: var(--hm-glass-edge);
+  box-shadow: var(--hm-glass-bevel), var(--hm-glass-shadow);
+}
+:is(#realVsFullCard,#corrDiagCard) > h3 {margin:0 0 5px;color:var(--ink)}
+:is(#realVsFullCard,#corrDiagCard) > p,.hmDiagDetails p {color:var(--ink-dim);font-size:.82rem;line-height:1.5}
+.hmDiagMetrics {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(142px,100%),1fr));gap:8px;margin:12px 0}
+.hmDiagMetrics div {display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:4px;padding:10px 12px;background:var(--panel);border:1px solid var(--line-soft);border-radius:11px}
+.hmDiagMetrics dt {font-size:.75rem;color:var(--ink-dim)}
+.hmDiagMetrics dd {margin:0;font-size:1.25rem;font-weight:750;color:var(--ink);font-variant-numeric:tabular-nums}
+.hmDiagGrid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
+@container (max-width: 680px) { .hmDiagGrid {grid-template-columns:minmax(0,1fr)} }
+.hmDiagTableCard {background:var(--panel);padding:12px;border:1px solid var(--line-soft);border-radius:12px;min-width:0}
+.hmDiagTableCard h4 {margin:0 0 7px;color:var(--ink)}
+.hmDiagScroll {overflow:auto}
+.hmDiagTable {border-collapse:collapse;width:100%;min-width:310px;font-size:.81rem;color:var(--ink);text-align:right}
+.hmDiagTable :is(th,td) {padding:7px 6px;border-bottom:1px solid var(--line-soft);font-variant-numeric:tabular-nums}
+.hmDiagTable th:first-child {text-align:left;width:45%;overflow-wrap:anywhere}
+.hmDiagTable tbody th {font-weight:550}
+.hmDiagTable thead th {color:var(--ink-dim);font-size:.74rem}
+.hmDiagTable tr:last-child td,.hmDiagTable tbody tr:last-child th {border-bottom:0}
+.hmDiagTable td {white-space:nowrap}
+.hmDiagDelta {display:inline-block;min-width:5ch;padding:3px 6px;border-radius:6px;text-align:center;background:var(--panel-2);color:var(--ink-dim);font-weight:700}
+.hmDiagDelta[data-direction="up"] {color:var(--accent);background:color-mix(in srgb,var(--accent) 13%,var(--panel))}
+.hmDiagDelta[data-direction="down"] {color:var(--ink);background:color-mix(in srgb,var(--line) 56%,var(--panel))}
+.hmDiagDetails {margin-top:10px;padding:8px 11px;border:1px solid var(--line-soft);border-radius:10px;background:var(--panel)}
+.hmDiagDetails summary {cursor:pointer;color:var(--ink-dim);font-weight:700;font-size:.81rem}
+.hmDiagDetails p {margin:7px 0 0}
+
+.hmAnalysisPage {--kit-a:var(--accent);--kit-b:#137897;container-type:inline-size}
+html:not(.helix-light) .hmAnalysisPage {--kit-b:#62c5e3}
+.hmAnalysisHero {
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;
+  padding:14px 16px;margin-bottom:14px;border:1px solid var(--line-soft);border-radius:14px;
+  background:linear-gradient(120deg,var(--panel-2),color-mix(in srgb,var(--accent) 12%,var(--panel)));
+}
+.hmAnalysisHero h2 {margin:0 0 4px}
+.hmAnalysisHero .note {margin:0;color:var(--ink-dim)}
+.hmKitGrid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.hmKitCard,.hmSnpHero {min-width:0;padding:14px;border:1px solid var(--line);border-radius:13px;background:var(--panel)}
+html[data-hm-surface="glass"] :is(.hmKitCard,.hmSnpHero) {
+  background:var(--hm-glass-surface);border-color:var(--hm-glass-edge);box-shadow:var(--hm-glass-bevel);
+}
+.hmKitCard[data-kit="a"],.hmKitTable [data-kit="a"] {--kit-color:var(--kit-a)}
+.hmKitCard[data-kit="b"],.hmKitTable [data-kit="b"] {--kit-color:var(--kit-b)}
+.hmKitCard {border-inline-start:3px solid var(--kit-color)}
+.hmKitCard h3 {font-size:.84rem;margin:0 0 8px;color:var(--kit-color)}
+.hmKitCard strong {display:block;overflow-wrap:anywhere;color:var(--ink)}
+.hmKitCard p,.hmSnpHero p {margin:6px 0 0;color:var(--ink-dim)}
+.hmKitCard button {margin-top:8px}
+#hmCmpStatus:empty {display:none}
+#hmCmpStatus {color:var(--ink-dim)}
+.hmKitOverlap {display:flex;align-items:center;gap:10px;padding:10px 0;margin-bottom:5px}
+.hmKitOverlap strong {font-size:1.4rem;color:var(--ink)}
+.hmKitOverlap span {font-size:.83rem;color:var(--ink-dim)}
+.hmKitTable [data-kit] {width:20%}
+.hmKitTrack {display:block;width:100%;height:5px;margin-top:4px;background:var(--panel-2);border-radius:5px;overflow:hidden}
+.hmKitTrack i {display:block;height:100%;background:var(--kit-color);border-radius:inherit}
+.hmKitMethod {margin-top:10px;color:var(--ink-dim)}
+#hmMatchingList .hmMatchTable {border-collapse:separate;border-spacing:0}
+#hmMatchingList .hmMatchTable tbody tr:nth-child(-n+3) td:first-child {color:var(--accent);font-weight:750}
+.hmSnpHero > span {font-weight:650;color:var(--ink-dim)}
+.hmSnpHero > strong {display:block;font-size:clamp(1.8rem,4vw,3rem);line-height:1.25;color:var(--ink)}
+.hmRightSample {display:block;margin-top:8px;overflow-wrap:anywhere}
+.hmRightDoneSub {overflow-wrap:anywhere}
+.hmRightMeta {margin:7px 0;color:var(--ink-dim);font-size:.78rem}
+.hmRightMeta summary {cursor:pointer;padding-block:4px}
+@container (max-width: 440px) { .hmKitGrid {grid-template-columns:minmax(0,1fr)} }
+
+.hmResultEvidence {margin-block:0 14px;padding:14px;border:1px solid var(--line-soft);border-radius:14px;background:var(--panel-2);color:var(--ink)}
+.hmResultEvidence h3 {margin:0 0 10px;font-size:.95rem}
+.hmEvidenceMetrics {margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(152px,100%),1fr));gap:8px}
+.hmEvidenceMetrics > div {min-width:0;padding:10px;border:1px solid var(--line-soft);border-radius:10px;background:var(--panel)}
+.hmEvidenceMetrics dt {font-size:.78rem;font-weight:700;color:var(--ink-dim)}
+.hmEvidenceMetrics dd {margin:4px 0 0}
+.hmEvidenceMetrics strong {display:block;font-size:1.35rem;font-variant-numeric:tabular-nums;color:var(--ink)}
+.hmEvidenceMetrics dd span {display:block;font-size:.73rem;line-height:1.4;color:var(--ink-dim);margin-top:4px}
+.hmPanelCoverage .robustMetric {display:flex;justify-content:space-between;gap:10px}
+
+.hmReportWorkspace {min-width:0;container-type:inline-size}
+.hmReportToolbar {
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px 24px;
+  margin-bottom:18px;padding:clamp(16px,2.8cqi,32px);border:1px solid var(--line);border-radius:20px;
+  background:linear-gradient(115deg,var(--panel),color-mix(in srgb,var(--accent) 12%,var(--panel)));
+}
+.hmReportHeading {display:flex;align-items:center;gap:clamp(10px,1.5cqi,18px);min-width:0}
+.hmReportToolbar h2 {margin:0;font-size:clamp(1.25rem,3.1cqi,2rem);line-height:1.15;letter-spacing:-.04em;color:var(--ink)}
+.hmReportToolbar time {display:block;margin-top:6px;color:var(--ink-dim);font-size:.79rem;font-variant-numeric:tabular-nums}
+.hmReportToolbar [hidden] {display:none}
+.hmReportHeading .hmReportIcon {
+  display:grid;place-items:center;width:clamp(38px,5cqi,58px);aspect-ratio:1;flex:none;border-radius:15px;
+  color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 28%,var(--line-soft));
+  background:color-mix(in srgb,var(--accent) 10%,var(--panel));
+}
+.hmReportToolbar svg {width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.hmReportActions,.hmReportSecondaryActions {display:flex;align-items:center;flex-wrap:wrap;gap:5px;min-width:0}
+.hmReportActions {gap:9px}
+.hmReportActions #hmReportPrint {display:inline-flex;align-items:center;gap:8px;padding:10px 14px;min-height:42px;font-size:.78rem}
+#hmReportPrint svg {width:16px;height:16px;flex:none}
+.hmReportSecondaryActions {padding:3px;border:1px solid var(--line-soft);border-radius:12px;background:var(--panel-2)}
+.hmReportSecondaryActions .auditBtn {
+  min-height:34px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--ink);
+  padding-inline:9px;font-weight:600;
+}
+.hmReportSecondaryActions .auditBtn:hover:not(:disabled) {border-color:var(--line-soft);background:var(--panel)}
+.hmReportActions button:disabled {opacity:.52;cursor:default}
+.hmReportEmpty {padding:16px;border:1px solid var(--line-soft);border-radius:12px;background:var(--panel-2)}
+.hmReportEmpty p {margin:0 0 10px;color:var(--ink-dim)}
+.hmReportPage {padding:clamp(14px,3vw,34px);border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink)}
+.hmReportPageHead {margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--line-soft)}
+.hmReportPageHead span {font-size:.73rem;font-weight:800;letter-spacing:.12em;color:var(--accent)}
+.hmReportPageHead h2 {margin:5px 0;font-size:clamp(1.25rem,3vw,1.8rem)}
+.hmReportPageHead p,.hmReportNote {margin:0;color:var(--ink-dim);font-size:.8rem;line-height:1.55}
+.hmReportTables {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(218px,100%),1fr));gap:14px;margin-bottom:14px}
+.hmReportSection h3 {margin:0 0 5px;font-size:.88rem}
+.hmReportTable {width:100%;border-collapse:collapse;font-size:.79rem;text-align:left}
+.hmReportTable :is(th,td) {padding:6px;border-bottom:1px solid var(--line-soft)}
+.hmReportTable thead th {color:var(--ink-dim);font-size:.72rem}
+.hmReportTable :is(th,td):last-child {text-align:right;font-variant-numeric:tabular-nums}
+.hmReportTable tbody th {font-weight:500;overflow-wrap:anywhere}
+.hmReportContribution {display:none}
+.hmReportEmpty[hidden],.hmReportPage[hidden],.hmResultEvidence[hidden],#hmPrintableReport {display:none !important}
+
+@media screen {
+  #hmApp:has(#uxPanel-reports.active) #hmBtnDownloadReport {display:none}
+  html[data-hm-surface="glass"] .hmReportToolbar {
+    background:
+      linear-gradient(115deg,var(--hm-glass-hero) 12%,transparent 80%),
+      repeating-radial-gradient(ellipse at 100% 125%,transparent 0 19px,var(--hm-glass-glare) 20px 21px,transparent 22px 33px),
+      radial-gradient(ellipse at 95% 10%,var(--hm-glass-hero-violet),transparent 80%),
+      var(--hm-glass-surface);
+    border-color:var(--hm-glass-edge);
+    box-shadow:var(--hm-glass-bevel),var(--hm-glass-shadow);
+    backdrop-filter:blur(14px) saturate(135%);
+  }
+  html[data-hm-surface="glass"] .hmReportSecondaryActions {
+    background:var(--hm-glass-control);
+    box-shadow:inset 0 1px var(--hm-glass-highlight);
+  }
+  #hmReportPreview {
+    --hm-report-blue:color-mix(in srgb,#3681e5 78%,var(--ink));
+    --hm-report-teal:color-mix(in srgb,#239a86 78%,var(--ink));
+    padding:0;border:0;background:transparent;
+  }
+  #hmReportPreview .hmResultEvidence {padding:0;border:0;background:transparent;margin-bottom:18px}
+  #hmReportPreview .hmResultEvidence h3 {margin:0 0 10px;font-size:.95rem}
+  #hmReportPreview .hmEvidenceMetrics {grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  #hmReportPreview .hmEvidenceMetrics > div {
+    --hm-report-tone:var(--accent);
+    padding:clamp(12px,1.65cqi,21px);border-radius:15px;
+    background:linear-gradient(145deg,color-mix(in srgb,var(--hm-report-tone) 8%,var(--panel)),var(--panel) 66%);
+  }
+  #hmReportPreview .hmEvidenceMetrics > div:nth-child(2) {--hm-report-tone:var(--hm-report-blue)}
+  #hmReportPreview .hmEvidenceMetrics > div:nth-child(3) {--hm-report-tone:var(--hm-report-teal)}
+  #hmReportPreview .hmEvidenceMetrics dt {display:flex;gap:7px;align-items:baseline;color:var(--ink)}
+  #hmReportPreview .hmEvidenceMetrics dt::before {
+    content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--hm-report-tone);
+  }
+  #hmReportPreview .hmEvidenceMetrics strong {font-size:clamp(1.35rem,2.9cqi,2rem);letter-spacing:-.04em}
+  #hmReportPreview .hmEvidenceMetrics dd span {margin-top:7px}
+  #hmReportPreview .hmReportTables {grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  #hmReportPreview .hmReportSection {
+    --hm-report-tone:var(--accent);
+    min-width:0;border:1px solid var(--line-soft);border-radius:16px;background:var(--panel);overflow:hidden;
+  }
+  #hmReportPreview .hmReportSection:nth-child(2) {--hm-report-tone:var(--hm-report-blue)}
+  #hmReportPreview .hmReportSection[data-metric="dist"] {--hm-report-tone:var(--hm-report-teal)}
+  #hmReportPreview .hmReportSection h3 {
+    margin:0;padding:12px 16px;border-bottom:1px solid var(--line-soft);font-size:.93rem;
+    background:linear-gradient(115deg,color-mix(in srgb,var(--hm-report-tone) 12%,var(--panel)),var(--panel));
+  }
+  #hmReportPreview .hmReportSection > .hmReportNote {padding:12px 16px}
+  #hmReportPreview .hmReportTable :is(th,td) {padding:7px 16px}
+  #hmReportPreview .hmReportTable thead th {font-size:.7rem}
+  #hmReportPreview .hmReportTable tbody tr:nth-child(even) {background:color-mix(in srgb,var(--panel-2) 58%,var(--panel))}
+  #hmReportPreview .hmReportTable tbody tr:last-child :is(th,td) {border-bottom:0}
+  #hmReportPreview .hmReportTable td {white-space:nowrap;font-weight:700}
+  #hmReportPreview .hmReportContribution {
+    display:block;width:clamp(36px,8cqi,84px);height:4px;margin:3px 0 0 auto;border-radius:4px;
+    background:linear-gradient(to right,var(--hm-report-tone) 0 var(--hm-report-share),var(--line-soft) var(--hm-report-share));
+  }
+  #hmReportPreview .hmEvidenceMetrics .hmReportContribution {width:100%;height:5px;margin:7px 0 0}
+  #hmReportPreview > .hmReportNote {
+    padding:12px 14px;border:1px solid var(--line-soft);border-radius:10px;background:var(--panel-2);
+  }
+  @container (max-width: 580px) {
+    #hmReportPreview .hmReportTables {grid-template-columns:minmax(0,1fr)}
+  }
+  @container (max-width: 490px) {
+    #hmReportPreview .hmEvidenceMetrics {grid-template-columns:minmax(0,1fr)}
+  }
+}
+
+@media print {
+  html.hm-print-report body {background:#fff !important;color:#17192f !important}
+  html.hm-print-report body > :not(#hmPrintableReport) {display:none !important}
+  html.hm-print-report #hmPrintableReport {
+    display:block !important; --panel:#fff; --panel-2:#fafafa; --ink:#17192f;
+    --ink-dim:#4a4d60; --line:#ccc; --line-soft:#ddd; --accent:#6546db;
+    padding:0;border:0;border-radius:0;background:#fff !important;box-shadow:none !important;
+  }
+  #hmPrintableReport .hmReportTables {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #hmPrintableReport .hmReportSection {break-inside:avoid}
+}

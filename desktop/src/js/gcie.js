@@ -17,7 +17,13 @@
   function renderAadr() {
     var host = $('gcieAadrTable'), notice = $('gcieAadrNotice'), search = $('gcieAadrSearch');
     if (!host || !notice || !search) return;
-    if (!aadrRows.length) { host.hidden = true; notice.hidden = false; return; }
+    if (!aadrRows.length) {
+      host.hidden = true; notice.hidden = false;
+      var map = $('gcieAadrMap');
+      if (map) map.innerHTML = '<div class="hmGcieEmpty">' + esc(tx('Завантаж метадані з координатами, щоб побачити точки.', 'Load metadata with coordinates to see sample points.')) + '</div>';
+      if ($('gcieAadrTimelineLabel')) $('gcieAadrTimelineLabel').textContent = tx('Усі періоди', 'All periods');
+      return;
+    }
     var query = (search.value || '').trim().toLowerCase();
     var rows = aadrRows.filter(function (row) { return (!query || [row.id, row.group, row.locality, row.region, row.source, row.date].join(' ').toLowerCase().indexOf(query) >= 0) && (aadrCutoff == null || row.year == null || row.year <= aadrCutoff); });
     renderAadrMap(rows); renderAadrTimeline();
@@ -155,7 +161,7 @@
     var s = getState(), catalog = getCatalog();
     $('gcieDashTitle').textContent = tx('Огляд дослідження', 'Research overview');
     $('gcieDashIntro').textContent = tx('Стан зразка та покриття референсної бази.', 'Sample status and reference coverage.');
-    $('gcieResolutionTitle').textContent = 'Population Resolution';
+    $('gcieResolutionTitle').textContent = tx('Деталізація популяцій', 'Population resolution');
     $('gcieResolutionIntro').textContent = tx('Кількість профілів із прямими частотами за регіонами. Це деталізація каталогу; можливість розрізняти групи потребує валідації.', 'Profiles with direct frequencies by region. This describes catalogue detail. Distinguishing groups requires validation.');
     $('gcieDashExplore').textContent = tx('Дослідити референси →', 'Explore references →');
     var measured = catalog.filter(function (r) { return r.measured > 0; }).length;
@@ -444,6 +450,7 @@
     });
     new MutationObserver(function () {
       catalogCache = null; updateStatus();
+      if (!aadrRows.length) renderAadr();
       var active = document.querySelector('.hmGcieView.active');
       if (!active) return;
       if (active.id === 'gcieView-explorer') renderExplorer();
@@ -454,6 +461,7 @@
       else if (active.id === 'gcieView-inference' && !$('gcieResults').hidden) calculateInference();
     }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
     updateStatus();
+    renderAadr();
   }
   window.__helixGcieRefresh = updateStatus;
   document.addEventListener('DOMContentLoaded', wire);

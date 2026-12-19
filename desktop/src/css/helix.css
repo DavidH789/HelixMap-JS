@@ -3096,6 +3096,7 @@ html.helix-light #hmOvEthTable thead th{background:#fff}
 .hmHarmonySteps{display:grid;gap:8px;padding-left:24px;color:var(--ink-dim);line-height:1.55}
 .hmG25Controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px;margin:16px 0 8px}
 .hmG25Controls label{display:grid;gap:6px;color:var(--ink-dim);font-size:.82rem}
+#hpRefControls{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
 .hmG25Controls :is(select,input){width:100%;min-width:0;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--panel-2);color:var(--ink);font:inherit}
 .hmG25Meta{color:var(--ink-dim);font-size:.85rem;line-height:1.5}
 .hmHceActions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}

@@ -41,19 +41,24 @@
     var details = document.createElement('details');
     details.className = 'hmLabDisclosure';
     heading.before(details);
-    details.append(label('summary', 'Матриця помилок', 'Confusion matrix'), table);
+    details.append(label('summary', 'Матриця прогнозів', 'Prediction matrix'), table);
     heading.remove();
   }
   if (results) new MutationObserver(foldMatrix).observe(results, { childList:true });
 
   var archive = document.getElementById('hmLabPanel-archive');
   if (archive) {
+    var openBenchmarks = function () {
+      document.getElementById('hmLabTab-benchmarks').click();
+      document.getElementById('hmLabTab-benchmarks').focus();
+    };
     var note = document.createElement('div');
     note.className = 'hmArchiveNote';
     note.append(label('p', 'Історичні інструменти збережено нижче. Для нових перевірок відкрий бенчмарки.', 'Historical tools are preserved below. Open Benchmarks for current checks.'));
     var link = label('button', 'До бенчмарків', 'Open benchmarks');
     link.type = 'button';
-    link.addEventListener('click', function () { document.getElementById('hmLabTab-benchmarks').click(); });
+    link.addEventListener('click', openBenchmarks);
+    document.getElementById('v8RunAvailability')?.addEventListener('click', openBenchmarks);
     note.append(link);
     var intro = archive.querySelector('.hmLabPanelHead');
     if (intro) intro.after(note); else archive.prepend(note);

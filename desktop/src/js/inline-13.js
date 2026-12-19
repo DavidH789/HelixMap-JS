@@ -787,7 +787,15 @@
   var fullState = { svg: null, g: null, zoom: null, features: null, path: null, W: 1200, H: 620, matched: null, topFeature: null };
 
   // Display-only gradient. Country footprints and reference points are distinct sources.
-  var gradientCache = { key: null, url: null };
+  var gradientCache = new Map();
+  var gradientRows = null;
+  function refreshMotionLayer(){
+    if(!fullState.motion)return;
+    var gradient=fullState.g.classed('hm009GradientActive');
+    var url=gradient && fullState.gradientImage ? fullState.gradientImage.attr('href') : null;
+    fullState.motion.invalidate(url,gradientOpacity()/100,gradientBorders(),
+      Number(gradientRead('hm_atlas_line','1.05')));
+  }
   var gradientControls = null;
   function gradientRead(key, fallback){ try { return localStorage.getItem(key) || fallback; } catch(e){ return fallback; } }
   function gradientWrite(key, value){ try { localStorage.setItem(key, String(value)); } catch(e){} }
@@ -874,10 +882,16 @@
     if(!points.length)return null;
     var colors=gradientPalette();
     var key=JSON.stringify([points.map(function(p){return [p.kind,p.code,p.lon,p.lat,p.pct,p.strength];}),radius,colors,atlasContrast(.5)]);
-    if(gradientCache.key===key)return gradientCache.url;
+    if(gradientCache.has(key)){
+      var cached=gradientCache.get(key);
+      gradientCache.delete(key);
+      gradientCache.set(key,cached);
+      return cached;
+    }
     var palette=Array.from({length:1024},function(_,i){return gradientRGB(atlasContrast(i/1023),colors);});
     var url=window.HelixMapGradient.render(points,radius,fullState.projection,fullState.W,fullState.H,palette);
-    gradientCache={key:key,url:url};
+    if(gradientCache.size>=4)gradientCache.delete(gradientCache.keys().next().value);
+    gradientCache.set(key,url);
     return url;
   }
   function gradientEnsureLayer(){
@@ -985,7 +999,7 @@
     gradientControls.similarity=sim;
     sim.onclick=function(){gradientWrite('helixmap_gradient_mode','similarity');repaint();};
     atlas=window.HelixAtlas.create({canvas:canvas,state:fullState,tr:gradientText,read:gradientRead,write:gradientWrite,
-      controls:gradientControls,repaint:repaint,mode:atlasMode,layer:getMapLayer,setLayer:setMapLayer,
+      controls:gradientControls,repaint:repaint,refreshMotion:refreshMotionLayer,mode:atlasMode,layer:getMapLayer,setLayer:setMapLayer,
       borders:gradientBorders,markers:JEWISH_MARKERS,centers:populationCenters,nations:NATION_POP_MAP,
       findFeature:findFeatureForNation,countryName:countryDisplayName,pointLabel:pointLabel,palette:gradientPalette,
       getTheme:getMapTheme,theme:function(v){
@@ -1001,6 +1015,7 @@
     select.addEventListener('change',function(){gradientWrite('helixmap_gradient_radius',select.value);repaint();});check.addEventListener('change',function(){gradientWrite('helixmap_gradient_borders',check.checked?'yes':'no');repaint();});
     blend.addEventListener('change',function(){gradientWrite('helixmap_gradient_diaspora',blend.checked?'yes':'no');repaint();});
     opacity.addEventListener('input',function(){gradientWrite('helixmap_gradient_opacity',opacity.value);opacityValue.textContent=gradientOpacity()+'%';if(fullState.gradientImage)fullState.gradientImage.attr('opacity',gradientOpacity()/100);});
+    opacity.addEventListener('change',refreshMotionLayer);
     new MutationObserver(function(){gradientUpdateControls();if(fullState.g&&fullState.g.node().isConnected)paintFullWorld(window.__lastEnriched||[]);}).observe(document.documentElement,{attributes:true,attributeFilter:['lang','data-hm-ui']});gradientUpdateControls();
   }
   function gradientLegend(points){
@@ -1098,7 +1113,9 @@
     try{
       gradientEnsureLayer();var points=sources.filter(function(p){return blend||p.kind!=='diaspora';}),url=gradientRaster(points,gradientRadius());
       if (!url && points.length) throw new Error('Positive proxy signals but no gradient raster');
-      fullState.gradientG.attr('display',null);fullState.gradientImage.attr('opacity',gradientOpacity()/100).attr('href',url||null).attr('xlink:href',url||null).attr('display',url?null:'none');
+      fullState.gradientG.attr('display',null);
+      fullState.gradientImage.attr('opacity',gradientOpacity()/100).attr('display',url?null:'none');
+      if(fullState.gradientImage.attr('href')!==url)fullState.gradientImage.attr('href',url||null);
       fullState.gradientG.select('.hm009GradientBorders').attr('display',gradientBorders()?null:'none');
       fullState.g.classed('hm009GradientActive',true).classed('hm009HideBorders',!gradientBorders());
       drawGradientPoints(points);
@@ -1156,6 +1173,7 @@
       var geo = topojson.feature(topo, topo.objects[objKey]);
       fullState.features = geo.features;
       var W = 1200, H = 620;
+      if(fullState.motion)fullState.motion.destroy();
       host.innerHTML = "";
       var svg = d3l.select(host).append("svg").attr("viewBox", "0 0 " + W + " " + H).attr("preserveAspectRatio", "xMidYMid meet");
       var g = svg.append("g");
@@ -1171,16 +1189,21 @@
         .on("pointermove", function(ev, d){ showFullWorldTooltip(ev, d); })
         .on("pointerleave", hideFullWorldTooltip);
       var markersG = g.append("g").attr("class", "hmJewMarkers");
-      var zoomB = d3l.zoom().scaleExtent([1, 14]).on("zoom", function(ev){ g.attr("transform", ev.transform); scaleFullMarkers(ev.transform.k); updateMapScale(ev.transform); if(atlas)atlas.updateLabels(); });
+      var zoomB = d3l.zoom().scaleExtent([1, 14]);
       svg.call(zoomB);
       fullState.svg = svg; fullState.g = g; fullState.zoom = zoomB;
       fullState.path = path; fullState.projection = projection;
       var countries=topo.objects[objKey];
       fullState.landPath=path(topojson.merge(topo,countries.geometries));
       fullState.borderPath=path(topojson.mesh(topo,countries,function(a,b){return a!==b;}));
-      gradientCache = { key: null, url: null };
+      gradientCache.clear();
       fullState.markersG = markersG;
       fullState.W = W; fullState.H = H;
+      fullState.motion=window.HelixMapMotion.create(fullState,host,{
+        markers:function(k){scaleFullMarkers(k);if(atlas)atlas.scaleLabels(k);},
+        scale:updateMapScale,hideTooltip:hideFullWorldTooltip,
+        labels:function(){if(atlas)atlas.updateLabels();}
+      });
       updateMapScale(d3l.zoomIdentity);
 
       document.querySelectorAll("[data-wzoom-full]").forEach(function(btn){
@@ -1215,6 +1238,7 @@
   }
 
   function showFullWorldTooltip(ev, d){
+    if(fullState.motion && fullState.motion.moving())return;
     var tooltip = document.getElementById("hmWorldMapFullTooltip");
     var host = document.getElementById("hmWorldMapFullSvg");
     if (!tooltip || !host) return;
@@ -1227,8 +1251,8 @@
   function positionMapTooltip(ev,label){
     var tooltip=document.getElementById('hmWorldMapFullTooltip'),host=document.getElementById('hmWorldMapFullSvg');
     if(!tooltip||!host)return;
-    tooltip.textContent=label;
-    tooltip.style.display = "block";
+    if(tooltip.textContent!==label)tooltip.textContent=label;
+    if(tooltip.style.display!=='block')tooltip.style.display = "block";
     var rect = host.getBoundingClientRect();
     var x = ev.clientX - rect.left + 14;
     var y = ev.clientY - rect.top + 14;
@@ -1277,6 +1301,10 @@
 
   function paintFullWorld(enriched){
     if (!fullState.g || !fullState.features) return;
+    if(gradientRows!==enriched){
+      gradientCache.clear();
+      gradientRows=enriched;
+    }
     var minPct = getMinPct();
     var nationVals = NATION_POP_MAP.map(function(n){ return { n: n, pct: nationPct(n, enriched) }; })
       .filter(function(x){ return x.pct >= minPct; });
@@ -1341,6 +1369,7 @@
       if(!atlas||!atlas.card(null,{kind:'diaspora',code:hit.marker.code}))showJewishDetailPanel("hmWorldMapFullDetail",hit);
     });
     fullState.markersG.attr("display", gradientActive && gradientBlendDiaspora() ? "none" : null);
+    refreshMotionLayer();
   }
 
   function showFullNationDetail(feature){

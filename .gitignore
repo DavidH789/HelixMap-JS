@@ -1,0 +1,14 @@
+node_modules/
+release/
+dist/
+out/
+*.log
+research/.venv/
+research/.harmony-validation-cache/
+research/.pyinstaller-work/
+research/.pyinstaller-spec/
+.DS_Store
+Thumbs.db
+.env
+.env.*
+!.env.example

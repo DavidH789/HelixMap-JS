@@ -1,0 +1,137 @@
+/* Lab controls and desktop toolbar */
+html[data-hm-ui="scientific"] #uxPanel-lab .v13FileWrap {
+  display:flex;align-items:flex-start;gap:7px;min-width:0;margin:0;
+  padding:13px;border:1px solid var(--line-soft);border-radius:12px;background:var(--panel-2)
+}
+html[data-hm-ui="scientific"] #v13FileFix {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px
+}
+html[data-hm-ui="scientific"] #v13FileFix > :not(.v13FileWrap) {grid-column:1 / -1}
+html[data-hm-ui="scientific"] #uxPanel-lab .v13FileBtn {
+  justify-content:flex-start;min-height:36px;padding:7px 12px;border:1px solid var(--line);
+  border-radius:9px;background:var(--panel);color:var(--accent);font-size:.8rem;font-weight:700
+}
+html[data-hm-ui="scientific"] #uxPanel-lab .v13FileBtn:hover,
+html[data-hm-ui="scientific"] #uxPanel-lab .v13FileWrap:focus-within .v13FileBtn {
+  border-color:var(--accent);outline:2px solid color-mix(in srgb,var(--accent) 25%,transparent)
+}
+html[data-hm-ui="scientific"] #uxPanel-lab .v13FileName {color:var(--ink-dim);font-size:.75rem}
+html[data-hm-ui="scientific"] #uxPanel-lab .qualityTable td {vertical-align:middle}
+.hmLabQualityStatus {padding:12px;border:1px solid var(--line-soft);border-radius:9px;color:var(--ink-dim)}
+.hmLabQualityStatus[hidden] {display:none!important}
+.hmLabDisclosure {margin:10px 0;border:1px solid var(--line-soft);border-radius:12px;background:var(--panel)}
+.hmLabDisclosure > summary {padding:12px 14px;font-weight:700;color:var(--ink);cursor:pointer}
+.hmLabDisclosure[open] > summary {border-bottom:1px solid var(--line-soft)}
+.hmLabDisclosure > :not(summary) {margin:10px 12px}
+.hmAuditControls,.hmAuditPager,.hmAuditPager > div {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.hmAuditControls {margin:8px 0 12px}
+.hmAuditControls input,.hmAuditControls select,.hmAuditPager button {
+  padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:var(--panel-2);color:var(--ink);font:inherit;font-size:.8rem
+}
+.hmAuditControls input {flex:1 1 180px;min-width:0}
+.hmAuditPager {justify-content:space-between;margin:10px 0;color:var(--ink-dim);font-size:.78rem}
+.hmAuditPager button {cursor:pointer}
+.hmAuditPager button:disabled {opacity:.45;cursor:default}
+.hmValidationMetrics {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(125px,100%),1fr));gap:9px;margin:14px 0}
+.hmValidationMetrics > div {display:grid;gap:5px;padding:13px;border:1px solid var(--line-soft);border-radius:12px;background:var(--panel-2)}
+.hmValidationMetrics span {font-size:.75rem;color:var(--ink-dim)}
+.hmValidationMetrics strong {font-size:1.4rem;line-height:1.15;color:var(--accent);font-variant-numeric:tabular-nums}
+#labPcaStability .hmPcaConfig,#labPcaStability .hmPcaActions,#labPcaStability .hmPcaChart {
+  margin:14px 0;padding:15px;border:1px solid var(--line-soft);border-radius:14px;background:var(--panel-2)
+}
+#labPcaStability :is(.hmPcaConfig,.hmPcaActions,.hmPcaChart) h3 {
+  margin:0 0 9px;font-size:.95rem;color:var(--ink)
+}
+#labPcaStability :is(.hmPcaConfig,.hmPcaActions) :is(.modePills,.benchControls) {
+  display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:8px 0;padding:0
+}
+#labPcaStability .hmPcaStatus {margin:12px 0 5px;color:var(--ink-dim);font-size:.8rem}
+#labPcaStability #pcaStabSummary {gap:9px;margin:14px 0}
+#labPcaStability #pcaStabSummary .v11stat {
+  display:flex;flex-direction:column;gap:4px;padding:12px;border:1px solid var(--line-soft);
+  border-radius:12px;background:var(--panel);color:var(--ink)
+}
+#labPcaStability #pcaStabSummary .v11stat b {font-size:1.35rem;font-variant-numeric:tabular-nums;color:var(--accent)}
+#labPcaStability #pcaStabSummary .v11stat span {color:var(--ink-dim);font-size:.75rem}
+.hmPcaChart[hidden],.hmPcaStale[hidden] {display:none!important}
+.hmPcaChart p {font-size:.78rem;color:var(--ink-dim);line-height:1.5}
+.hmPcaChartRows {display:grid;gap:9px}
+.hmPcaChartRow {display:grid;grid-template-columns:42px minmax(0,1fr) 58px;gap:10px;align-items:center;font-size:.8rem;color:var(--ink)}
+.hmPcaChartRow strong {font-variant-numeric:tabular-nums;text-align:right}
+.hmPcaChartTrack {height:9px;border-radius:9px;background:var(--line-soft);overflow:hidden}
+.hmPcaChartTrack i {display:block;height:100%;border-radius:inherit;background:var(--grad)}
+.hmPcaStale {font-weight:650}
+#labPcaStability .hmPcaResult:empty {display:none}
+#labPcaStability .hmPcaResult .pcaStabCard {
+  border:1px solid var(--line-soft);border-radius:13px;background:var(--panel);padding:14px;overflow-x:auto
+}
+#labPcaStability .pcaStabTable :is(th,td) {padding:8px;color:var(--ink);border-color:var(--line-soft)}
+html[data-hm-ui="scientific"] #uxPanel-lab :is(#contConfusion,#popConfusion,#realG1000ContConf) {overflow-x:auto}
+html[data-hm-ui="scientific"] #uxPanel-lab :is(#contConfusion,#popConfusion,#realG1000ContConf) td {
+  color:var(--ink)!important;border-color:var(--line-soft)!important
+}
+html[data-hm-ui="scientific"] #uxPanel-lab :is(#valSummary,#realG1000Summary) .row {
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 0;border-bottom:1px solid var(--line-soft)
+}
+html[data-hm-ui="scientific"] #uxPanel-lab :is(#valSummary,#realG1000Summary) .row .label {
+  width:clamp(130px,25%,260px)!important;color:var(--ink-dim);font-weight:650
+}
+html[data-hm-ui="scientific"] #uxPanel-lab :is(#valSummary,#realG1000Summary) .barTrack {
+  flex:1;min-width:75px;background:var(--panel-2);border-radius:20px
+}
+html[data-hm-ui="scientific"] #uxPanel-lab :is(.auditTable,.sigTable) td {color:var(--ink)}
+@media (min-width:1280px) {
+  html[data-hm-ui="scientific"] #hmApp:has(#uxPanel-lab.active) #hmRight {align-items:start}
+}
+@media (min-width:1100px) {
+  html[data-hm-ui="scientific"] .hmTopbar {flex-wrap:nowrap;gap:10px}
+  html[data-hm-ui="scientific"] .hmCommandSearch {flex:0 1 300px;min-width:175px}
+  html[data-hm-ui="scientific"] .hmTopMeta {flex:1 1 auto;min-width:0;flex-wrap:nowrap;overflow:hidden}
+  html[data-hm-ui="scientific"] .hmTopMetaItem {min-width:0;flex:0 1 auto}
+  html[data-hm-ui="scientific"] .hmTopMetaItem svg {flex-shrink:0}
+  html[data-hm-ui="scientific"] .hmTopMetaItem :is(b,span:not(#hmStatusDot)) {
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap
+  }
+  html[data-hm-ui="scientific"] .hmTopControls {flex:0 0 auto;flex-wrap:nowrap;margin-left:auto}
+}
+@media (min-width:1100px) and (max-width:1450px) {
+  html[data-hm-ui="scientific"] .hmTopMetaItem:nth-child(2) {display:none}
+}
+@media (max-width:700px) {
+  html[data-hm-ui="scientific"] #v13FileFix {grid-template-columns:minmax(0,1fr)}
+}
+
+.hmBenchGroups {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:10px;margin:14px 0}
+.hmBenchGroups > section,.hmArchiveNote,.hmLabRecent {
+  border:1px solid var(--line-soft);background:var(--panel-2);border-radius:14px;padding:15px
+}
+.hmBenchGroups h3,.hmLabRecent h3 {font-size:.95rem;color:var(--ink);margin:0 0 8px}
+.hmBenchGroups .v11tabs {display:flex;flex-wrap:wrap;gap:7px;margin:0}
+.hmBenchGroups > p,.hmArchiveNote p,.hmLabRecent > p {color:var(--ink-dim);font-size:.8rem;line-height:1.5;margin:0}
+.hmBenchGroups > p {grid-column:1 / -1}
+#v11Metrics .v11grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(125px,100%),1fr));gap:9px;margin:14px 0}
+#v11Metrics .v11stat {display:flex;flex-direction:column;gap:5px;padding:12px;border:1px solid var(--line-soft);border-radius:12px;background:var(--panel)}
+#v11Metrics .v11stat b {color:var(--accent);font-size:1.4rem;font-variant-numeric:tabular-nums}
+#v11Metrics .v11stat span {color:var(--ink-dim);font-size:.78rem}
+#v11Results {overflow-x:auto}
+#v11Results .v11table :is(td,th) {padding:8px;color:var(--ink);border-color:var(--line-soft)}
+.hmBenchmarkPopulationTable {overflow-x:auto}
+.hmArchiveNote {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.hmArchiveNote button,.hmLabRecentList button {
+  border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--accent);padding:8px 12px;font:inherit;font-size:.8rem;font-weight:650;cursor:pointer
+}
+.hmLabRecent {margin-top:16px}
+.hmLabRecentList {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:9px;margin-top:12px}
+.hmLabRecentList p,.hmLabRecentList time {font-size:.78rem;color:var(--ink-dim)}
+.hmLabRecentList button {display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left}
+
+#cancelValidationBtn[hidden],.hmValidationProgress[hidden],.hmValidationProgressCount[hidden] {display:none}
+#cancelValidationBtn {border:1px solid var(--line);background:var(--panel-2);color:var(--ink)}
+.hmValidationProgress {display:block;width:100%;height:10px;margin-top:14px;accent-color:var(--accent)}
+.hmValidationProgressCount {margin-top:5px;color:var(--ink-dim);font-size:.8rem;font-variant-numeric:tabular-nums}
+.hmBenchmarkHoldoutResult {margin:12px 0;padding:14px;border:1px solid var(--line-soft);border-radius:14px;background:var(--panel-2)}
+.hmBenchmarkHoldoutResult h3 {margin:0 0 10px;font-size:1rem;color:var(--ink)}
+.hmBenchmarkHoldoutResult .v11grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));gap:8px}
+.hmBenchmarkHoldoutResult .v11stat {background:var(--panel);color:var(--ink)}
+.hmBenchmarkHoldoutResult p {color:var(--ink-dim);font-size:.8rem;line-height:1.5;margin:9px 0 0}
+#benchmarkHoldoutStatus:empty {display:none}

@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var root = document.documentElement;
-  var prefs = {text: ['normal','large'], motion: ['system','reduced']};
+  var prefs = {text: ['normal','large'], motion: ['system','reduced'], surface: ['glass','solid']};
   var state = {};
   var storageOK = true;
   function key(name) { return 'helixmap_ui2_' + name; }
@@ -96,7 +96,7 @@
       panel.querySelector('[data-hm-appearance="scientific"]').click();
       $('themeBtnLight').click();
       panel.querySelector('[data-density="comfortable"]').click();
-      apply('text','normal',true); apply('motion','system',true);
+      apply('text','normal',true); apply('motion','system',true); apply('surface','glass',true);
       feedback = 'reset'; status(); sync();
     });
     var observer = new MutationObserver(function (mutations) {

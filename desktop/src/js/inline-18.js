@@ -149,7 +149,7 @@
     var snap = {
       id: key, ts: Date.now(), fileName: info.fileName || "dna", nSnps: info.nSnps || 0, matched: info.matched || 0,
       modelFp: (key.split("|")[1] || "").slice(0, 6),
-      trust: window.__lastTrust || null,
+      evidence: window.__helixShare?.summary?.evidence || null,
       regions: reg.map(function (r) { return { region: r.region, pct: num(r.pct), pctDisplay: r.pctDisplay, lo: num(r.lo), hi: num(r.hi), tier: r.tier }; }).filter(function (r) { return r.pct >= 0.5; }),
       pops: enr.slice(0, 30).map(function (x) { return { pop: x.pop, region: x.region, pct: num(x.pct), pctDisplay: x.pctDisplay, lo: num(x.lo), hi: num(x.hi), conf: x.conf }; })
     };
@@ -197,12 +197,17 @@
     tx(S_HIST, "readonly", function (st) { return st.get(id); }).then(function (v) {
       if (!v) return;
       var d = document.createElement("dialog"); d.className = "hmDialog hmDialogWide";
-      var trust = v.trust ? " · Model trust " + esc(v.trust.score) + "/100" : "";
-      d.innerHTML = "<h3>" + esc(v.fileName) + "</h3><p>" + esc(fmtDate(v.ts)) + " · " + (v.matched || 0).toLocaleString() + " SNP" + trust +
+      d.innerHTML = "<h3>" + esc(v.fileName) + "</h3><p>" + esc(fmtDate(v.ts)) + " · " + (v.matched || 0).toLocaleString() + " SNP" +
         "<br>" + T("Збережений знімок результатів (без сирої ДНК).", "Saved results snapshot (no raw DNA).") + "</p>" +
         '<div class="tierHead">' + T("Регіони", "Regions") + "</div>" + tableHtml(v.regions || [], function (r) { return regName(r.region); }, true) +
         '<div class="tierHead" style="margin-top:14px;">' + T("Популяції (топ-30)", "Populations (top 30)") + "</div>" + tableHtml(v.pops || [], function (r) { return popName(r.pop); }, true) +
         '<menu style="margin-top:14px;"><button type="button" class="primary">' + T("Закрити", "Close") + "</button></menu>";
+      if (v.evidence && window.HelixResultEvidence) {
+        var evidence = document.createElement("section");
+        evidence.className = "hmResultEvidence";
+        window.HelixResultEvidence.render(evidence, v.evidence);
+        d.querySelector(".tierHead").before(evidence);
+      }
       var close = function () { try { d.close(); } catch (e) {} d.remove(); };
       d.querySelector("menu button").addEventListener("click", close);
       d.addEventListener("cancel", function (e) { e.preventDefault(); close(); });

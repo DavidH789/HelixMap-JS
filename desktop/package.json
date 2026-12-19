@@ -1,13 +1,13 @@
 {
   "name": "helixmap-desktop",
-  "version": "2.5.0",
+  "version": "2.6.0",
   "description": "HelixMap-JS desktop application for Windows",
   "main": "main.js",
   "author": "HelixMap-JS contributors",
   "license": "MIT",
   "private": true,
   "scripts": {
-    "test": "electron scripts/smoke.js",
+    "test": "node scripts/test-chronos.js && electron scripts/smoke.js",
     "test:harmony": "electron scripts/smoke-harmony.js",
     "research:syn001": "node scripts/harmony-syn001.js",
     "start": "electron .",
@@ -32,7 +32,6 @@
     },
     "files": [
       "main.js",
-      "THIRD_PARTY_NOTICES.md",
       "src/**/*",
       "scripts/build-chronos.js",
       "package.json",

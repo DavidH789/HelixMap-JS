@@ -120,6 +120,8 @@
 
   function resetResultsUI() {
     try {
+      window.__helixSourceRequest = (window.__helixSourceRequest || 0) + 1;
+      window.HarmonySharedSource?.clear();
       ["resultsCard", "popCard", "sigCard", "pcaCard", "uxPanel-results", "uxPanel-results-b"].forEach(function (id) {
         var el = document.getElementById(id);
         if (el) el.style.display = "none";
@@ -130,6 +132,15 @@
       if (nameEl) nameEl.textContent = "";
       try { window.__lastGenotypeMap = null; } catch (e) {}
       try { window.__lastAdmixResult = null; } catch (e) {}
+      if (window.__helixAnalysisBusy) {
+        window.__helixAnalysisGen++;
+        window.__helixAnalysisBusy = false;
+      }
+      if (window.__helixShare) window.__helixShare.summary = null;
+      window.__helixKitA = null;
+      window.__lastMatchedCount = null;
+      window.__lastMatchedData = null;
+      window.dispatchEvent(new Event("helix-report-updated"));
     } catch (e) {}
   }
 

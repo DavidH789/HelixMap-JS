@@ -426,7 +426,8 @@ window.__helixPanelPromise = null;
         const v = arr[j];
         if (v != null) freqs[pops[j]] = v;
       }
-      out[i] = { rsid: row[0], gene: row[1] || "", derived: row[2], freqs: freqs };
+        out[i] = { rsid: row[0], gene: row[1] || "", derived: row[2], freqs: freqs,
+          panelPops: Object.keys(freqs) };
     }
     return out;
   }
@@ -3115,10 +3116,10 @@ const PANEL_REAL_CANDIDATES = new Set([
   // Direct Ethiopia/Somalia Pagani and Angola/South Africa Schlebusch cohorts.
   "ETH_PAG_AFAR","ETH_PAG_AMH","ETH_PAG_ANU","ETH_PAG_ARI","ETH_PAG_GUM","ETH_PAG_ORO","ETH_PAG_TYG","ETH_PAG_WOL",
   "SOM_PAG_SOM","AGO_SCH_XUN","AGO_SCH_KHW","ZAF_SCH_KHO","ZAF_SCH_KAR","ZAF_SCH_SEB",
-  // East / West Slavic and nearby Slavic references
-  "POL","UKR","BLR","RUS","CZE",
-  // Baltic references covered directly by the panel
-  "LTU","LVA","EST",
+  // Eastern European and Baltic columns mix sources. A numeric count alone
+  // cannot establish direct cohort provenance. Keep their existing quality
+  // policy until per-SNP source evidence is available. RUS is separately
+  // listed in REAL_ANCHORS for its documented reference source.
   // Anatolia
   "TUR",
   // Active Jewish diaspora references
@@ -3338,6 +3339,13 @@ initFreqQuality();
       if (v == null || isNaN(v)) continue;
       // Direct panel AF always wins over the legacy APPROX/LIT lock.
       const hasDirect = snp.freqs[pop] != null && Number.isFinite(Number(snp.freqs[pop]));
+      // Preserve an original Eastern European panel cell even when its source
+      // has not been verified as REAL. Do not confuse filled proxies with
+      // original panel cells.
+      if (hasDirect && ["POL","UKR","BLR","LTU","LVA","EST","RUS","CZE"].includes(pop)
+          && snp.panelPops && snp.panelPops.includes(pop)) {
+        continue;
+      }
       if (typeof REAL_ANCHORS !== "undefined" && REAL_ANCHORS.has(pop) && hasDirect) {
         snp.q[pop] = FQ.REAL;
         continue;
@@ -4554,7 +4562,6 @@ function __bootQualityUI() {
   if (window.__forceLabBoot) {
     try { QualityV6(); } catch (e) { console.warn(e); }
     try { if (typeof v7Init === "function") v7Init(); } catch (e) { console.warn(e); }
-    try { if (typeof v8Init === "function") v8Init(); } catch (e) { console.warn(e); }
   }
 }
 if (document.readyState === "loading") {
@@ -4869,6 +4876,12 @@ function helixWantPopRegBoot() {
 
 window.handleFile = async function handleFile(file, opts) {
   opts = opts || {};
+  const sourceRequest = window.__helixSourceRequest = (window.__helixSourceRequest || 0) + 1;
+  window.HarmonySharedSource?.clear();
+  if (window.__helixAnalysisBusy) {
+    window.__helixAnalysisGen++;
+    window.__helixAnalysisBusy = false;
+  }
   const fromCache = !!opts.fromCache;
   const skipSave = !!opts.skipSave;
 
@@ -4889,6 +4902,7 @@ window.handleFile = async function handleFile(file, opts) {
     const reader = new FileReader();
     reader.onload = async (e) => {
       try {
+        if (sourceRequest !== window.__helixSourceRequest) return;
         if (typeof JSZip === "undefined") { statusEl.textContent = (window.hx?hx("JSZip не завантажився — спробуй .txt/.csv","JSZip failed to load — try .txt/.csv"):"JSZip failed to load — try .txt/.csv"); return; }
         const zip = await JSZip.loadAsync(e.target.result);
         const candidates = [];
@@ -4903,7 +4917,8 @@ window.handleFile = async function handleFile(file, opts) {
         });
         if (!candidates.length) { statusEl.textContent = (window.hx?hx("У ZIP немає .txt/.csv з ДНК","ZIP has no .txt/.csv DNA file"):"ZIP has no .txt/.csv DNA file"); return; }
         const text = await zip.file(candidates[0]).async("string");
-        processText(text, { fileName: file.name, skipSave: skipSave }).catch(function(err){ statusEl.textContent = hx("Помилка: ","Error: ") + (err && err.message ? err.message : err); });
+        if (sourceRequest !== window.__helixSourceRequest) return;
+        processText(text, { fileName: file.name, skipSave: skipSave, sourceRequest }).catch(function(err){ statusEl.textContent = hx("Помилка: ","Error: ") + (err && err.message ? err.message : err); });
       } catch (err) { statusEl.textContent = hx("Помилка ZIP: ","ZIP error: ") + err.message; }
     };
     reader.readAsArrayBuffer(file);
@@ -4912,7 +4927,7 @@ window.handleFile = async function handleFile(file, opts) {
   // fromCache may pass a synthetic { name, text } object
   if (fromCache && typeof file.text === "string") {
     try {
-      processText(file.text, { fileName: file.name || "cached.txt", skipSave: true }).catch(function(err){ statusEl.textContent = hx("Помилка кешу: ","Cache error: ") + (err && err.message ? err.message : err); });
+      processText(file.text, { fileName: file.name || "cached.txt", skipSave: true, sourceRequest }).catch(function(err){ statusEl.textContent = hx("Помилка кешу: ","Cache error: ") + (err && err.message ? err.message : err); });
     } catch (err) {
       statusEl.textContent = hx("Помилка кешу: ","Cache error: ") + (err && err.message ? err.message : err);
     }
@@ -4920,7 +4935,8 @@ window.handleFile = async function handleFile(file, opts) {
   }
   const reader = new FileReader();
   reader.onload = (e) => {
-    processText(e.target.result, { fileName: file.name, skipSave: skipSave })
+    if (sourceRequest !== window.__helixSourceRequest) return;
+    processText(e.target.result, { fileName: file.name, skipSave: skipSave, sourceRequest })
       .catch(function (err) { statusEl.textContent = hx("Помилка: ","Error: ") + (err && err.message ? err.message : err); });
   };
   reader.readAsText(file);
@@ -4932,6 +4948,7 @@ window.__helixAnalysisBusy = false;
 
 async function processText(text, opts) {
   opts = opts || {};
+  if (opts.sourceRequest && opts.sourceRequest !== window.__helixSourceRequest) return;
   // If a run is already in flight for the same content, ignore.
   const runKey = (opts.fileName || "") + ":" + (text ? text.length : 0) + ":" + (opts.fromCache ? "c" : "f");
   if (window.__helixAnalysisBusy) {
@@ -4951,6 +4968,8 @@ async function processText(text, opts) {
     if (myGen !== window.__helixAnalysisGen) return;
     const genotypeMap = await parseRawDNA(text);
     if (myGen !== window.__helixAnalysisGen) return;
+    if (opts.sourceRequest && opts.sourceRequest !== window.__helixSourceRequest) return;
+    const shared = opts.sourceRequest ? window.HarmonySharedSource?.setText(text, opts.fileName) : null;
     window.__helixLastParse = { nSnps: Object.keys(genotypeMap).length, matched: null };
     statusEl.textContent = (window.hx ? hx("Розрахунок адмікстури…", "Computing admixture…") : "Computing admixture…");
     await helixYield();
@@ -4973,7 +4992,7 @@ async function processText(text, opts) {
         matched: result.matched, nSnps: Object.keys(genotypeMap).length
       };
     } catch (eKit) {}
-    await renderResults(result.pct, result.matched, Object.keys(genotypeMap).length, result.matchedData, result.regPct, result);
+    await renderResults(result.pct, result.matched, Object.keys(genotypeMap).length, result.matchedData, result.regPct, result, myGen);
     if (myGen !== window.__helixAnalysisGen) return;
     try {
       if (!opts.fromCache && window.__helixSaveSnapshot) {
@@ -4984,6 +5003,7 @@ async function processText(text, opts) {
     statusEl.textContent = (window.HelixI18n && window.HelixI18n.t)
       ? window.HelixI18n.t("doneSnps", { n: nSnps.toLocaleString() })
       : ("Done. Read " + nSnps.toLocaleString() + " variants from file.");
+    if (shared) window.HarmonySharedSource?.ready(shared.version);
 
     if (!opts.skipSave && window.HelixDNACache) {
       // User explicitly loaded a new file — allow cache again
@@ -5013,6 +5033,26 @@ async function processText(text, opts) {
 }
 
 async function parseRawDNA(text) {
+  // Single-sample VCF uses allele indices. Convert biallelic SNP calls to the
+  // same nucleotide-pair convention used by the raw-table parser.
+  if (window.HarmonySharedSource?.format(text) === 'vcf') {
+    const map = {}, lines = text.split(/\r?\n/);
+    let single = false;
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i].replace(/^\uFEFF/, '');
+      if (line.startsWith('#CHROM\t')) { single = line.split('\t').length === 10; continue; }
+      if (!single || !line || line[0] === '#') continue;
+      const c = line.split('\t');
+      if (c.length !== 10 || !/^rs\d+$/i.test(c[2]) || !/^[ACGT]$/i.test(c[3]) ||
+          !/^[ACGT]$/i.test(c[4]) || (c[6] !== 'PASS' && c[6] !== '.')) continue;
+      const k = c[8].split(':').indexOf('GT'), gt = k < 0 ? '' : (c[9].split(':')[k] || '');
+      if (!/^[01][/|][01]$/.test(gt)) continue;
+      const alleles = [c[3].toUpperCase(), c[4].toUpperCase()];
+      map[c[2].toLowerCase()] = alleles[Number(gt[0])] + alleles[Number(gt[2])];
+      if (i % 20000 === 19999) await helixYield();
+    }
+    return map;
+  }
   // Підтримує 3 поширені формати сирих даних:
   //  - 23andMe: rsid \t chromosome \t position \t genotype        (4 колонки, генотип одним рядком "AG")
   //  - AncestryDNA: rsid \t chromosome \t position \t allele1 \t allele2  (5 колонок, алелі окремо)
@@ -5223,38 +5263,28 @@ function contAgreement(a, b) {
   return Math.max(0, 1 - tv / 2);
 }
 
-function computeTrustScore(matchedData, regPctArr, nnlsRes, modelComp) {
-  // 0–100 composite: coverage + EM↔NNLS agree + effectiveN + model competition
-  const effectiveN = matchedData.reduce((s, m) => s + (m.weight != null ? m.weight : 1), 0);
-  const nScore = Math.min(1, effectiveN / 120); // ~120 independent loci = full
-  let agree = 0.5;
-  if (nnlsRes) {
-    agree = contAgreement(emContWeights(regPctArr), nnlsContWeights(nnlsRes));
-  }
-  let modelScore = 0.6;
-  if (modelComp) {
-    modelScore = modelComp.agreement === "agree" ? 1.0
-               : modelComp.agreement === "partial" ? 0.65 : 0.35;
-  }
-  // mean region coverage for top regions
-  let cov = 0.5;
-  try {
-    const top = (regPctArr || []).filter(r => r.pct >= 5).slice(0, 4);
-    if (top.length && typeof computeCoverageForRegion === "function") {
-      let s = 0, n = 0;
-      for (const r of top) {
-        const c = computeCoverageForRegion(matchedData, r.region);
-        if (c && c.score != null) { s += c.score; n++; }
-      }
-      if (n) cov = s / n;
+function measureResultEvidence(matched, regions, nnls) {
+  const leading = (regions || []).filter(region => region.pct >= 5)
+    .sort((a, b) => b.pct - a.pct).slice(0, 4);
+  const codes = new Set(leading.map(region => region.region));
+  const references = POP_META.filter(meta => codes.has(meta.region)).map(meta => meta.code);
+  let measuredCells = 0;
+  for (const { snp } of matched) {
+    for (const code of references) {
+      if (snp.q?.[code] === FQ.REAL && Number.isFinite(snp.freqs?.[code])) measuredCells++;
     }
-  } catch (e) {}
-  const raw = 0.30 * nScore + 0.30 * agree + 0.20 * modelScore + 0.20 * cov;
-  const score = Math.round(Math.max(0, Math.min(100, raw * 100)));
-  let label = "Low", color = "#c07070";
-  if (score >= 70) { label = "High"; color = "#5ddea8"; }
-  else if (score >= 45) { label = "Medium"; color = "#e0c35a"; }
-  return { score, label, color, agree, nScore, modelScore, cov, effectiveN };
+  }
+  const refCells = matched.length * references.length;
+  const emWeights = emContWeights(regions);
+  const nnlsWeights = nnlsContWeights(nnls);
+  const hasSignal = weights => Object.values(weights).some(value => value > 0);
+  return {
+    matched: matched.length,
+    panelSnps: REF_PANEL.length,
+    referenceShare: refCells ? measuredCells / refCells : null,
+    modelAgreement: hasSignal(emWeights) && hasSignal(nnlsWeights)
+      ? contAgreement(emWeights, nnlsWeights) : null
+  };
 }
 
 async function renderNNLS(matchedData, regPctArr) {
@@ -6234,6 +6264,55 @@ async function runEMGeneric(matched, labels, freqRows, alpha, opts) {
   const EPS = 1e-6;
   const maxIter = (opts && opts.maxIter) || 500;
   const yieldEvery = (opts && opts.yieldEvery != null) ? opts.yieldEvery : 7;
+  // Reference quality and informativeness stay fixed within each EM fit.
+  const evidenceWeights = matched.map((marker, s) => {
+    const freqs = freqRows[s];
+    let wt = marker.weight != null ? marker.weight : 1;
+    // Quality-aware evidence: mean reference quality of populations in this comparison
+    // REAL anchors (1.0) keep full weight; BLEND (0.30) cannot dominate the likelihood
+    const snp = marker.snp;
+    if (snp && snp.q) {
+      let qs = 0, qn = 0;
+      for (const lab of labels) {
+        const qq = snp.q[lab];
+        if (qq != null) { qs += qq; qn++; }
+      }
+      if (qn > 0) {
+        const qMean = qs / qn;
+        wt *= (0.25 + 0.75 * qMean); // floor 0.25 so sparse literature still contributes
+      }
+    }
+    // Hierarchy-specific informativeness: only SNPs that actually separate
+    // the competing labels at THIS level keep high weight.
+    // Duffy → huge In at continent (AFR vs EUR), ~0 at UKR vs POL → nearly ignored in sub-EM.
+    {
+      const inLocal = informativenessFromList(freqs);
+      // soft gate: In≈0 → ~12% weight; In≥0.05 → near full weight
+      const inScale = 0.12 + 0.88 * (inLocal / (inLocal + 0.018));
+      wt *= inScale;
+
+      // E_EUR calibration: when the current EM actually contains E_EUR, give a
+      // modest extra weight to SNPs that separate E_EUR from its closest EUR
+      // competitors. This changes evidence weighting, not the final % by fiat.
+      const iEE = labels.indexOf("E_EUR");
+      if (iEE >= 0 && labels.length > 2) {
+        let contrast = 0, nContrast = 0;
+        for (const lab of ["NW_EUR","S_EUR","SE_EUR","JEW"]) {
+          const j = labels.indexOf(lab);
+          if (j >= 0 && freqs[iEE] != null && freqs[j] != null) {
+            contrast += Math.abs(freqs[iEE] - freqs[j]);
+            nContrast++;
+          }
+        }
+        if (nContrast) {
+          contrast /= nContrast;
+          const eeScale = 0.90 + 0.55 * (contrast / (contrast + 0.035));
+          wt *= eeScale;
+        }
+      }
+    }
+    return wt;
+  });
   let w = labels.map(() => 1 / K);
   let prevLogLik = -Infinity;
   for (let iter = 0; iter < maxIter; iter++) {
@@ -6243,50 +6322,7 @@ async function runEMGeneric(matched, labels, freqRows, alpha, opts) {
     let logLik = 0;
     for (let s = 0; s < matched.length; s++) {
       const d = matched[s].dosage, a = 2 - d, freqs = freqRows[s];
-      let wt = matched[s].weight != null ? matched[s].weight : 1;
-      // Quality-aware evidence: mean reference quality of populations in this comparison
-      // REAL anchors (1.0) keep full weight; BLEND (0.30) cannot dominate the likelihood
-      const snp = matched[s].snp;
-      if (snp && snp.q) {
-        let qs = 0, qn = 0;
-        for (const lab of labels) {
-          const qq = snp.q[lab];
-          if (qq != null) { qs += qq; qn++; }
-        }
-        if (qn > 0) {
-          const qMean = qs / qn;
-          wt *= (0.25 + 0.75 * qMean); // floor 0.25 so sparse literature still contributes
-        }
-      }
-      // Hierarchy-specific informativeness: only SNPs that actually separate
-      // the competing labels at THIS level keep high weight.
-      // Duffy → huge In at continent (AFR vs EUR), ~0 at UKR vs POL → nearly ignored in sub-EM.
-      {
-        const inLocal = informativenessFromList(freqs);
-        // soft gate: In≈0 → ~12% weight; In≥0.05 → near full weight
-        const inScale = 0.12 + 0.88 * (inLocal / (inLocal + 0.018));
-        wt *= inScale;
-
-        // E_EUR calibration: when the current EM actually contains E_EUR, give a
-        // modest extra weight to SNPs that separate E_EUR from its closest EUR
-        // competitors. This changes evidence weighting, not the final % by fiat.
-        const iEE = labels.indexOf("E_EUR");
-        if (iEE >= 0 && labels.length > 2) {
-          let contrast = 0, nContrast = 0;
-          for (const lab of ["NW_EUR","S_EUR","SE_EUR","JEW"]) {
-            const j = labels.indexOf(lab);
-            if (j >= 0 && freqs[iEE] != null && freqs[j] != null) {
-              contrast += Math.abs(freqs[iEE] - freqs[j]);
-              nContrast++;
-            }
-          }
-          if (nContrast) {
-            contrast /= nContrast;
-            const eeScale = 0.90 + 0.55 * (contrast / (contrast + 0.035));
-            wt *= eeScale;
-          }
-        }
-      }
+      const wt = evidenceWeights[s];
       let p = 0;
       for (let k = 0; k < K; k++) p += w[k] * freqs[k];
       p = Math.min(Math.max(p, EPS), 1 - EPS);
@@ -6592,9 +6628,6 @@ async function runHierarchicalEM(matched, realFloor, opts) {
   // Витягнуто з одноразового JEW_ANTI_IBERIA_v2 (2026-08-26) у переносний механізм:
   // та сама math/ті самі константи для запису JEW↔S_EUR (нижче) — це рефакторинг,
   // а не перекалібрування, тому дефолтна поведінка байт-в-байт незмінна.
-  // Коли v8 leave-one-anchor-out confusion matrix (window.__v8ConfusionMatrix, див. v8RunRealBenchmark)
-  // покаже ще одну систематичну плутанину пари регіонів — додай новий запис у
-  // REGION_CONFUSION_PAIRS нижче, а не пиши ще один bespoke блок коду.
   const REGION_CONFUSION_PAIRS = [
     {
       id: "JEW_S_EUR",
@@ -10642,6 +10675,27 @@ function computeEECalibrationDiagnostic(matchedData, regPctArr) {
   return { pct: ee.pct, coverage: cov.score, informative, total };
 }
 
+function diagNumber(value) {
+  return value.toLocaleString(document.documentElement.lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+}
+function diagMetrics(metrics) {
+  return `<dl class="hmDiagMetrics">${metrics.map(([value, label]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join("")}</dl>`;
+}
+function diagTable(title, rows, first, second, left, right) {
+  return `<section class="hmDiagTableCard"><h4>${title}</h4><div class="hmDiagScroll"><table class="hmDiagTable">
+    <thead><tr><th scope="col">${hx("Група", "Group")}</th><th scope="col">${left}</th><th scope="col">${right}</th>
+    <th scope="col">${hx("Зміна, в.п.", "Change, pp")}</th></tr></thead><tbody>
+    ${rows.map(row => {
+      const neutral = Math.abs(row.d) < 0.05;
+      const direction = neutral ? "flat" : row.d > 0 ? "up" : "down";
+      const sign = neutral ? "" : row.d > 0 ? "+" : "−";
+      const name = String(row.name).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      return `<tr><th scope="row">${name}</th><td>${diagNumber(row[first])}%</td><td>${diagNumber(row[second])}%</td>
+        <td><span class="hmDiagDelta" data-direction="${direction}">${sign}${diagNumber(neutral ? 0 : Math.abs(row.d))}</span></td></tr>`;
+    }).join("")}</tbody></table></div></section>`;
+}
+
+
 function renderRealVsFull(fullResult) {
   const card = document.getElementById("realVsFullCard");
   const body = document.getElementById("realVsFullBody");
@@ -10695,65 +10749,22 @@ function renderRealVsFull(fullResult) {
   const realPops = (real.pct || []).filter(x => x.pct >= 1.0)
     .sort((a, b) => b.pct - a.pct).slice(0, 8);
 
-  const fmt = v => v.toFixed(1) + "%";
-  const deltaCls = d => Math.abs(d) >= 8 ? "pcaStabBad" : Math.abs(d) >= 4 ? "pcaStabWarn" : "pcaStabOk";
-  const deltaStr = d => (d >= 0 ? "+" : "") + d.toFixed(1);
-
-  let html = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
-    <div class="pcaStabCard" style="margin:0;">
-      <h4 style="margin:0 0 6px;">${window.hx?hx("🌍 Континенти","🌍 Continents"):"🌍 Континенти"}</h4>
-      <table class="pcaStabTable"><thead><tr><th></th><th>${window.hx?hx("Повна модель","Full model"):"Full model"}</th><th>${window.hx?hx("Лише REAL","REAL only"):"REAL only"}</th><th>Δ</th></tr></thead><tbody>
-      ${contRows.map(r => `<tr>
-        <td>${r.name}</td>
-        <td style="font-variant-numeric:tabular-nums;">${fmt(r.full)}</td>
-        <td style="font-variant-numeric:tabular-nums;">${fmt(r.real)}</td>
-        <td class="${deltaCls(r.d)}" style="font-variant-numeric:tabular-nums;">${deltaStr(r.d)}</td>
-      </tr>`).join("")}
-      </tbody></table>
-    </div>
-    <div class="pcaStabCard" style="margin:0;">
-      <h4 style="margin:0 0 6px;">${window.hx?hx("🧬 Регіони (за |Δ|)","🧬 Regions (by |Δ|)"):"🧬 Регіони (за |Δ|)"}</h4>
-      <table class="pcaStabTable"><thead><tr><th></th><th>${window.hx?hx("Повна модель","Full model"):"Full model"}</th><th>${window.hx?hx("Лише REAL","REAL only"):"REAL only"}</th><th>Δ</th></tr></thead><tbody>
-      ${regRows.slice(0, 10).map(r => `<tr>
-        <td>${r.name}</td>
-        <td style="font-variant-numeric:tabular-nums;">${fmt(r.full)}</td>
-        <td style="font-variant-numeric:tabular-nums;">${fmt(r.real)}</td>
-        <td class="${deltaCls(r.d)}" style="font-variant-numeric:tabular-nums;">${deltaStr(r.d)}</td>
-      </tr>`).join("")}
-      </tbody></table>
-    </div>
-  </div>`;
-
-  // Summary metrics
-  const maxAbsCont = contRows.reduce((m, r) => Math.max(m, Math.abs(r.d)), 0);
-  const maxAbsReg = regRows.reduce((m, r) => Math.max(m, Math.abs(r.d)), 0);
-  const l1Cont = contRows.reduce((s, r) => s + Math.abs(r.d), 0) / 2; // total variation distance * 100
-  html += `<div class="qualitySummary" style="margin-top:10px;">
-    <div class="qualityStat"><b class="${deltaCls(maxAbsCont)}">${maxAbsCont.toFixed(1)}%</b><span>${window.hx?hx("макс. |Δ| континент","max |Δ| continent"):"max |Δ| continent"}</span></div>
-    <div class="qualityStat"><b class="${deltaCls(maxAbsReg)}">${maxAbsReg.toFixed(1)}%</b><span>${window.hx?hx("макс. |Δ| регіон","max |Δ| region"):"max |Δ| region"}</span></div>
-    <div class="qualityStat"><b>${l1Cont.toFixed(1)}%</b><span>${window.hx?hx("½ L1 континенти (TV×100)","½ L1 continents (TV×100)"):"½ L1 continents (TV×100)"}</span></div>
-    <div class="qualityStat"><b>${real.nReal || "—"}</b><span>${window.hx?hx("REAL-якорі в EM","REAL anchors in EM"):"REAL anchors in EM"}</span></div>
-  </div>`;
-
-  if (realPops.length) {
-    html += `<p style="font-size:.75rem;color:#687386;margin:8px 0 4px;">${window.hx ? hx("Топ популяцій лише REAL: ", "Top REAL-only populations: ") : "Top REAL-only populations: "}${
-      realPops.map(p => {
-        const m = POP_META.find(x => x.code === p.pop);
-        const fallbackName = m ? m.name.split(/[/(]/)[0].trim() : p.pop;
-        const popName = window.HelixI18n && window.HelixI18n.popName
-          ? window.HelixI18n.popName(p.pop, fallbackName)
-          : fallbackName;
-        return popName + " " + p.pct.toFixed(0) + "%";
-      }).join(" · ")
-    }</p>`;
-  }
-  html += `<p style="font-size:.70rem;color:#858995;margin:6px 0 0;line-height:1.35;">
-    ${window.hx?hx(
-  "У регіонах без реальних опорних груп (наприклад, E_EUR, JEW і багато груп MENA) у правій колонці буде близько 0% — у повній моделі їхній сигнал надходить з опублікованих або змішаних даних (LIT/BLEND). Мала різниця на рівні континентів означає, що панель стабільна; велика різниця на рівні регіонів означає, що визначення країни чи регіону залежить від наближених референсів.",
-  "Regions without REAL anchors (e.g. E_EUR, JEW, much of MENA) show ≈0% in the right column — their signal in the Full model comes from LIT/BLEND. If Δ is small at the continent level — the panel is stable; a large Δ at the region level means country/region resolution depends on proxy."
-):"У регіонах без реальних опорних груп (наприклад, E_EUR, JEW і багато груп MENA) у правій колонці буде близько 0% — у повній моделі їхній сигнал надходить з опублікованих або змішаних даних (LIT/BLEND). Мала різниця на рівні континентів означає, що панель стабільна; велика різниця на рівні регіонів означає, що визначення країни чи регіону залежить від наближених референсів."}
-  </p>`;
-  body.innerHTML = html;
+  const pp = value => diagNumber(value) + " " + hx("в.п.", "pp");
+  const full = hx("Повна модель", "Full model"), measured = hx("Лише REAL", "REAL only");
+  body.innerHTML = diagMetrics([
+    [pp(Math.max(0, ...contRows.map(row => Math.abs(row.d)))), hx("Макс. різниця · континенти", "Largest difference · continents")],
+    [pp(Math.max(0, ...regRows.map(row => Math.abs(row.d)))), hx("Макс. різниця · регіони", "Largest difference · regions")],
+    [pp(contRows.reduce((sum, row) => sum + Math.abs(row.d), 0) / 2), hx("½ суми різниць показаних континентів", "Half the summed differences across shown continents")],
+    [real.nReal || "—", hx("Референсів у REAL-only", "References in REAL-only")]
+  ]) + `<div class="hmDiagGrid">
+    ${diagTable(hx("Континенти", "Continents"), contRows, "full", "real", full, measured)}
+    ${diagTable(hx("Регіони · за величиною змін", "Regions · by size of change"), regRows.slice(0, 10), "full", "real", full, measured)}
+  </div><details class="hmDiagDetails"><summary>${hx("Як читати порівняння", "How to read this comparison")}</summary>
+    <p>${hx("Різниця показує внесок повної моделі мінус внесок REAL-only. Обидва розрахунки використовують ті самі SNP, різні референси та різні варіанти EM.", "The difference is the full-model contribution minus the REAL-only contribution. Both fits use the same SNPs with different references and EM variants.")}</p>
+    ${realPops.length ? `<p>${hx("Провідні популяції REAL-only", "Leading REAL-only populations")} · ${realPops.map(p => {
+      const name = POP_META.find(meta => meta.code === p.pop)?.name || p.pop;
+      return (window.HelixI18n?.popName(p.pop, name) || name).replace(/&/g, "&amp;").replace(/</g, "&lt;") + " " + p.pct.toFixed(0) + "%";
+    }).join(" · ")}</p>` : ""}</details>`;
 }
 
 // DIAG (2026-09-06): показує, скільки в.п. на кожному континенті додала/забрала
@@ -10772,49 +10783,28 @@ function renderCorrectionDiag(fullResult) {
   card.style.display = "block";
 
   const contCodes = fullResult.continents || ["AFR","EUR","MENA","EAS","OCE","SAS","AMR"];
-  const fmt = v => v.toFixed(1) + "%";
-  const deltaCls = d => Math.abs(d) >= 8 ? "pcaStabBad" : Math.abs(d) >= 4 ? "pcaStabWarn" : "pcaStabOk";
-  const deltaStr = d => (d >= 0 ? "+" : "") + d.toFixed(1);
-
   const rows = contCodes.map((c, i) => {
     const raw = (diag.contRaw[i] || 0) * 100;
     const fin = (diag.contFinal[i] || 0) * 100;
-    const name = (typeof CONT_NAMES !== "undefined" && CONT_NAMES[c]) ? CONT_NAMES[c] : c;
-    return { code: c, name, raw, fin, d: fin - raw };
-  }).filter(r => r.raw >= 0.5 || r.fin >= 0.5)
-    .sort((a, b) => Math.max(b.raw, b.fin) - Math.max(a.raw, a.fin));
-
-  let html = `<table class="pcaStabTable"><thead><tr><th></th><th>Raw EM</th><th>Corrected</th><th>Δ</th></tr></thead><tbody>
-    ${rows.map(r => `<tr>
-      <td>${r.name}</td>
-      <td style="font-variant-numeric:tabular-nums;">${fmt(r.raw)}</td>
-      <td style="font-variant-numeric:tabular-nums;">${fmt(r.fin)}</td>
-      <td class="${deltaCls(r.d)}" style="font-variant-numeric:tabular-nums;">${deltaStr(r.d)}</td>
-    </tr>`).join("")}
-    </tbody></table>`;
-
-  html += `<div class="qualitySummary" style="margin-top:10px;">
-    <div class="qualityStat"><b>${(diag.exoticShrinkPct || 0).toFixed(1)}%</b><span>exotic-noise shrink</span></div>
-    <div class="qualityStat"><b>${(diag.jewShiftPct || 0).toFixed(1)}%</b><span>JEW-корекція (регіони)</span></div>
-    <div class="qualityStat"><b style="color:#63e6aa;">+${(diag.evidenceFloorPct || 0).toFixed(1)}%</b><span>evidence floor (AFR/EAS/SAS/AMR)</span></div>
-    ${diag.jewGate ? `<div class="qualityStat"><b style="color:${diag.jewGate.absorbFired ? '#5ddea8' : '#9a9aa5'};">${(diag.jewGate.toAgainst * 100).toFixed(0)}%</b><span>JEW-vs-NW_EUR gate (поріг ${(diag.jewGate.absorbGateMin * 100).toFixed(0)}%, ${diag.jewGate.absorbFired ? 'спрацював' : 'нижче порогу'})</span></div>` : ''}
-  </div>
-  <p style="font-size:.70rem;color:#858995;margin:8px 0 0;line-height:1.35;">
-    "exotic-noise shrink" — скільки в.п. сумарно знято з OCE/EAS/AMR, коли EUR+MENA домінують (шумозаглушення).
-    "JEW-корекція" — скільки в.п. перенесено між JEW/S_EUR/E_EUR/NW_EUR на основі genotype-evidence gate.
-    "evidence floor" — скільки в.п. повернуто назад на AFR/EAS/SAS/AMR, коли незалежний REAL-only прогін
-    (лише справжні 1000G/gnomAD якорі, без proxy і без ручних корекцій) знаходить там більше сигналу, ніж лишив
-    Corrected. Ніколи не повертає більше, ніж підтверджує сам REAL-only. OCE/MENA сюди не входять — у них немає
-    жодного REAL_ANCHOR для перевірки.
-    "JEW-vs-NW_EUR gate" — наскільки генотип підтверджує JEW сильніше за NW_EUR (50% = нейтрально, 100% = максимум).
-    Друга (absorb) стадія anti-Iberia спрацьовує лише вище порогу; якщо тут нижче порогу — зростання absorbFactor
-    у v3-патчі законно не змінює % для цього конкретного профілю.
-    Це не помилки моделі — це задокументовані ручні калібрування; тут показано лише їхній розмір.
-  </p>`;
-  body.innerHTML = html;
+    return { name: window.HelixI18n?.contName(c) || c, raw, fin, d: fin - raw };
+  }).filter(row => row.raw >= 0.5 || row.fin >= 0.5).sort((a, b) => Math.max(b.raw, b.fin) - Math.max(a.raw, a.fin));
+  const pp = value => diagNumber(value || 0) + " " + hx("в.п.", "pp");
+  const metrics = [
+    [pp(diag.exoticShrinkPct), hx("Зменшення слабких сигналів", "Weak-signal reduction")],
+    [pp(diag.jewShiftPct), hx("Перерозподіл між регіонами", "Redistribution across regions")],
+    [pp(diag.evidenceFloorPct), hx("Поправка за результатом REAL-only", "Adjustment informed by REAL-only")]
+  ];
+  if (diag.jewGate) metrics.push([Math.round(diag.jewGate.toAgainst * 100) + "%",
+    hx("Умова JEW ↔ NW_EUR", "JEW ↔ NW_EUR transfer check") + " · " + hx("поріг", "threshold") + " " +
+    Math.round(diag.jewGate.absorbGateMin * 100) + "% · " +
+    (diag.jewGate.absorbFired ? hx("спрацювала", "triggered") : hx("без перенесення", "no transfer"))]);
+  body.innerHTML = diagMetrics(metrics) +
+    diagTable(hx("Континенти", "Continents"), rows, "raw", "fin", hx("Початковий EM", "Raw EM"), hx("Скоригований", "Corrected")) +
+    `<details class="hmDiagDetails"><summary>${hx("Деталі корекцій", "Correction details")}</summary>
+    <p>${hx("Різниця показує скориговану оцінку мінус початкову. Картки показують зменшення слабких сигналів, перенесення між регіонами та поправку за оцінкою REAL-only.", "The difference is the corrected estimate minus the raw estimate. The cards show weak-signal reduction, regional redistribution, and an adjustment informed by the REAL-only fit.")}</p></details>`;
 }
 
-async function renderResults(pctArr, matchedCount, totalSnps, matchedData, regPctArr, fullResult) {
+async function renderResults(pctArr, matchedCount, totalSnps, matchedData, regPctArr, fullResult, generation) {
   document.getElementById("resultsCard").style.display = "block"; if (window.__scrollToResults) window.__scrollToResults();
   document.getElementById("popCard").style.display = "block";
 
@@ -10997,38 +10987,11 @@ async function renderResults(pctArr, matchedCount, totalSnps, matchedData, regPc
   const pieEl = document.getElementById("pie");
   if (pieEl) { pieEl.classList.remove("stageIn"); pieEl.classList.add("stageFade"); }
 
-  // Trust score (coverage + EM↔NNLS + model competition + effectiveN)
-  try {
-    const trust = computeTrustScore(matchedData, regPctArr, nnlsRes, modelComp);
-    try { window.__lastTrust = { score: trust.score, label: trust.label }; } catch (eTr) {}
-    const tEl = document.createElement("div");
-    tEl.className = "hmTrustPanel";
-    tEl.style.setProperty("--trust-accent", trust.color);
-    tEl.innerHTML = `<div class="hmTrustHead">
-      <div class="hmTrustIntro">
-        <b>${window.hx ? hx("Довіра до моделі", "Model trust") : "Model trust"}</b>
-        <span class="hmTip" tabindex="0" data-tip="${(window.hx?hx(
-  "Наскільки можна довіряти цим цифрам: скільки незалежних маркерів використано, чи узгоджуються ієрархічна модель EM, спрощена модель EM і NNLS, а також яка якість референсних частот. Це НЕ «відсоток точності визначення походження», а оцінка якості самого розрахунку.",
-  "How much to trust these numbers: how many independent markers were used, whether hierarchical EM, flat EM, and NNLS agree with each other, and the quality of the reference frequencies. This is NOT an \u201cancestry accuracy %\u201d \u2014 it is the quality of the calculation itself."
-):"Наскільки можна довіряти цим цифрам.").replace(/"/g,"&quot;")}">?</span>
-        <p>${window.hx?hx(
-  "Кількість незалежних маркерів і узгодженість ієрархічної моделі EM, спрощеної моделі EM та NNLS. Це не «відсоток точності визначення походження».",
-  "How many independent markers + whether hierarchical EM, flat EM, and NNLS agree. This is not an “ancestry accuracy %”."
-):"Кількість незалежних маркерів і узгодженість моделей. Це не відсоток точності походження."}</p>
-      </div>
-      <div class="hmTrustScore">
-        <strong>${trust.score}</strong><span>/100</span><em>${trust.label}</em>
-      </div>
-    </div>
-    <div class="hmTrustMeter" role="meter" aria-label="Model trust score" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${trust.score}"><span style="width:${Math.max(0, Math.min(100, trust.score))}%;"></span></div>
-    <div class="hmTrustMetrics">
-      <span><b>${(trust.nScore*100).toFixed(0)}%</b>${window.hx ? hx("локуси", "loci") : "loci"}</span>
-      <span><b>${(trust.agree*100).toFixed(0)}%</b>EM↔NNLS</span>
-      <span><b>${(trust.modelScore*100).toFixed(0)}%</b>A↔B</span>
-      <span><b>${(trust.cov*100).toFixed(0)}%</b>${window.hx ? hx("покриття", "coverage") : "coverage"}</span>
-    </div>`;
-    regWrap.appendChild(tEl);
-  } catch (e) { console.warn("trust score", e); }
+  const evidence = measureResultEvidence(matchedData, regPctArr, nnlsRes);
+  const evidencePanel = document.createElement("section");
+  evidencePanel.className = "hmResultEvidence";
+  evidencePanel.dataset.resultEvidence = "";
+  regWrap.appendChild(evidencePanel);
 
   // Coverage badge — per strong region (no CEU max-infection)
   try {
@@ -11398,6 +11361,7 @@ async function renderResults(pctArr, matchedCount, totalSnps, matchedData, regPc
 
   // Build shareable summary snapshot for copy / download
   try {
+    if (generation != null && generation !== window.__helixAnalysisGen) return;
     var contSnap = [];
     try {
       var bootArgs = window.__lastContMapArgs;
@@ -11428,11 +11392,13 @@ async function renderResults(pctArr, matchedCount, totalSnps, matchedData, regPc
     window.__helixShare.summary = {
       when: new Date().toISOString(),
       snps: matchedCount || (matchedData && matchedData.length) || null,
+      evidence,
       continents: contSnap,
       regions: regSnap,
       pops: popSnap,
       closest: closeSnap
     };
+    window.dispatchEvent(new Event("helix-report-updated"));
     var act = document.getElementById("resultsActions");
     if (act) act.style.display = "flex";
     try { helixWireShareActions(); } catch (e) {}
@@ -11470,6 +11436,13 @@ function helixBuildSummaryText() {
   lines.push(title);
   lines.push("Generated: " + (s.when || new Date().toISOString()));
   if (s.snps != null) lines.push("Matched SNPs: " + s.snps);
+  if (s.evidence) {
+    const e = s.evidence;
+    const pct = value => Number.isFinite(value) ? (100 * value).toFixed(1) + "%" : "—";
+    lines.push(hx("Покриття зразка", "Sample coverage") + " · " + pct(e.panelSnps > 0 ? e.matched / e.panelSnps : null));
+    lines.push(hx("Прямі виміри для провідних регіонів", "Directly measured frequencies in leading regions") + " · " + pct(e.referenceShare));
+    lines.push(hx("Узгодженість EM і NNLS за континентами", "EM and NNLS agreement by continent") + " · " + pct(e.modelAgreement));
+  }
   lines.push("");
   lines.push("=== Continents ===");
   (s.continents || []).forEach(function (c) {
@@ -11761,9 +11734,6 @@ function fillHelixOverview(data) {
 // ================= REAL INFERENCE ADAPTER (v9) =================
 // Bridges an individual-level record from the embedded 1000G panel to the SAME
 // computeAdmixture()/runHierarchicalEM() pipeline used for a real uploaded kit.
-// Previously v8Predict looked for window.predictIndividual and never found it —
-// so v8RunRealBenchmark always fell into "ADAPTER NEEDED" and never computed a
-// real number. This fills that gap without inventing a separate scoring model.
 //
 // Individual record shape is not fixed by this file (it lives in the JSON panel),
 // so this tries known-plausible shapes and returns null — never a guess — if none
@@ -11815,9 +11785,8 @@ async function v9PredictFromDosageArray(dosageArr) {
 }
 
 window.predictIndividual = async function (individual, refPanel, excludedPop) {
-  // excludedPop (leave-one-anchor-out) is not applied to the reference frequencies yet —
-  // this adapter reports plain top-1 prediction accuracy. True LOO (re-fitting with that
-  // anchor's own frequency column removed) is a follow-up, not something to fake here.
+  // This adapter is used by the parameter sweeps on the complete reference panel.
+  if (excludedPop != null) return null;
   const genotypeMap = v9GenotypeMapFromIndividual(individual);
   if (genotypeMap) {
     const result = await computeAdmixture(genotypeMap);
@@ -11852,176 +11821,8 @@ function v8FindIndividualPanel() {
   return null;
 }
 
-function v8AnchorList() {
-  return typeof REAL_ANCHORS !== "undefined" ? [...REAL_ANCHORS].sort() : [];
-}
-
-function v8RefSnpCount() {
-  return typeof REF_PANEL !== "undefined" && Array.isArray(REF_PANEL) ? REF_PANEL.length : 0;
-}
-
-function v8UpdateAvailability() {
-  const ind = v8FindIndividualPanel();
-  document.getElementById("v8Individuals").textContent = ind ? ind.data.length : "0";
-  document.getElementById("v8Anchors").textContent = v8AnchorList().length;
-  document.getElementById("v8Snps").textContent = v8RefSnpCount();
-
-  const status = document.getElementById("v8BenchmarkStatus");
-  if (!ind) {
-    status.innerHTML = `<span class="benchPill mid">READY / DATA MISSING</span>
-      Real individual-level genotype vectors are not embedded in this HTML, so real LOO/hold-out accuracy cannot be computed yet.`;
-  } else {
-    status.innerHTML = `<span class="benchPill ok">DATA FOUND</span>
-      Individual panel <b>${ind.name}</b> contains ${ind.data.length} vectors; real benchmark can be executed.`;
-  }
-}
-
-function v8NormalizeVector(x) {
-  if (Array.isArray(x)) return x;
-  if (x && Array.isArray(x.genotypes)) return x.genotypes;
-  if (x && Array.isArray(x.vector)) return x.vector;
-  return null;
-}
-
 function v8Label(x) {
   return x && (x.population || x.pop || x.label || x.group || x.superpopulation || null);
-}
-
-// Generic prediction adapter. It looks for an existing model function without inventing one.
-async function v8Predict(individual, snps, excludedPop) {
-  const fns = [
-    "predictIndividual","classifyIndividual","runIndividualInference",
-    "inferIndividual","scoreIndividual"
-  ];
-  for (const name of fns) {
-    if (typeof window[name] === "function") {
-      try {
-        const r = await window[name](individual, snps, excludedPop);
-        if (r) return r;
-      } catch(e) {}
-    }
-  }
-  return null;
-}
-
-function v8ExtractPred(r) {
-  if (!r) return null;
-  if (typeof r === "string") return r;
-  return r.population || r.pop || r.label || r.topPopulation || r.prediction || null;
-}
-
-async function v8RunRealBenchmark() {
-  const ind = v8FindIndividualPanel();
-  const status = document.getElementById("v8BenchmarkStatus");
-  const metrics = document.getElementById("v8BenchmarkMetrics");
-  const loo = document.getElementById("v8LooTable");
-  const conf = document.getElementById("v8ConfusionTable");
-
-  if (!ind) {
-    status.innerHTML = `<span class="benchPill no">NOT RUN</span> No real individual-level genotype vectors are available.`;
-    metrics.innerHTML = "";
-    loo.innerHTML = "";
-    conf.innerHTML = "";
-    return;
-  }
-
-  status.innerHTML = `<span class="benchPill mid">RUNNING</span> Scoring ${ind.data.length} individuals through the real pipeline…`;
-
-  let n=0, correct=0, unresolved=0;
-  const rows=[];
-  const confusion={};
-
-  let doneN = 0;
-  for (const person of ind.data) {
-    const truth=v8Label(person);
-    const r=await v8Predict(person, REF_PANEL, null);
-    const pred=v8ExtractPred(r);
-    if (!truth) continue;
-    n++;
-    if (!pred) unresolved++;
-    else if (pred===truth) correct++;
-    if (!confusion[truth]) confusion[truth]={};
-    const key=pred||"UNRESOLVED";
-    confusion[truth][key]=(confusion[truth][key]||0)+1;
-    if ((++doneN % 5) === 0) { status.innerHTML = `<span class="benchPill mid">RUNNING</span> ${doneN}/${ind.data.length}…`; await helixYield(); }
-  }
-
-  if (!n || (!correct && unresolved===n)) {
-    status.innerHTML = `<span class="benchPill mid">DATA FOUND / ADAPTER NEEDED</span>
-      Individual vectors exist, but v8 could not identify the existing inference API in this file.
-      No accuracy has been fabricated.`;
-    metrics.innerHTML = "";
-    loo.innerHTML = "";
-    conf.innerHTML = "";
-    return;
-  }
-
-  const accuracy=correct/n*100;
-  const coverage=(n-unresolved)/n*100;
-  metrics.innerHTML=`<div class="benchGrid">
-    <div class="benchStat"><b>${accuracy.toFixed(1)}%</b><span>real labeled accuracy</span></div>
-    <div class="benchStat"><b>${coverage.toFixed(1)}%</b><span>prediction coverage</span></div>
-    <div class="benchStat"><b>${n}</b><span>labeled individuals evaluated</span></div>
-  </div>`;
-  status.innerHTML=`<span class="benchPill ok">REAL BENCHMARK</span> Accuracy calculated from embedded individual-level vectors.`;
-
-  const anchors=v8AnchorList();
-  const looRows=[];
-  for (const anchor of anchors) {
-    let total=0, hit=0, noPred=0, substitutes={};
-    for (const person of ind.data) {
-      if (v8Label(person)!==anchor) continue;
-      total++;
-      const r=await v8Predict(person, REF_PANEL, anchor);
-      const p=v8ExtractPred(r);
-      if (!p) { noPred++; continue; }
-      if (p===anchor) hit++;
-      else substitutes[p]=(substitutes[p]||0)+1;
-    }
-    if (total) {
-      const topSub=Object.entries(substitutes).sort((a,b)=>b[1]-a[1])[0];
-      looRows.push(`<tr><td><b>${anchor}</b></td><td>${total}</td><td>${hit}</td>
-        <td>${(hit/total*100).toFixed(1)}%</td><td>${topSub?topSub[0]:"—"}</td><td>${noPred}</td></tr>`);
-    }
-  }
-  loo.innerHTML=looRows.length?`<h4 style="margin:12px 0 5px;">Leave-one-anchor-out</h4>
-    <div class="qualityMatrix"><table class="benchTable">
-    <thead><tr><th>Truth</th><th>N</th><th>Recovered</th><th>LOO rate</th><th>Top substitute</th><th>Unresolved</th></tr></thead>
-    <tbody>${looRows.join("")}</tbody></table></div>`:
-    `<div class="auditStatus">No labeled REAL-anchor individuals matched the available panel.</div>`;
-
-  const cRows=Object.entries(conf).map(([truth,vals])=>{
-    const entries=Object.entries(vals).sort((a,b)=>b[1]-a[1]).map(([p,c])=>`${p}: ${c}`).join(" · ");
-    return `<tr><td><b>${truth}</b></td><td>${entries}</td></tr>`;
-  }).join("");
-  conf.innerHTML=cRows?`<h4 style="margin:12px 0 5px;">Confusion / prediction distribution</h4>
-    <table class="benchTable"><thead><tr><th>Truth</th><th>Predictions</th></tr></thead><tbody>${cRows}</tbody></table>`:"";
-  // DIAG (2026-09-06): зберігаємо confusion matrix для REGION_CONFUSION_PAIRS —
-  // щоб було на основі чого додавати нові пари (не вигадуючи їх "на око").
-  window.__v8ConfusionMatrix = confusion;
-}
-
-function v8DemoBenchmark() {
-  // Explicitly synthetic and labelled as such. It is useful to validate UI wiring only.
-  const anchors=v8AnchorList();
-  const rows=anchors.map((a,i)=>{
-    const demo=92 - (i%7)*4;
-    return `<tr><td><b>${a}</b></td><td>demo</td><td>${demo.toFixed(1)}%</td><td>UI-only</td></tr>`;
-  }).join("");
-  document.getElementById("v8BenchmarkStatus").innerHTML =
-    `<span class="benchPill mid">DEMONSTRATION ONLY</span> These values are synthetic UI placeholders and must not be interpreted as model accuracy.`;
-  document.getElementById("v8BenchmarkMetrics").innerHTML="";
-  document.getElementById("v8LooTable").innerHTML=`<h4 style="margin:12px 0 5px;">LOO UI preview</h4>
-    <table class="benchTable"><thead><tr><th>Anchor</th><th>Mode</th><th>Score</th><th>Meaning</th></tr></thead><tbody>${rows}</tbody></table>`;
-  document.getElementById("v8ConfusionTable").innerHTML="";
-}
-
-function v8Init() {
-  v8UpdateAvailability();
-  const a=document.getElementById("v8RunAvailability");
-  const d=document.getElementById("v8RunSynthetic");
-  if(a) a.addEventListener("click",()=>{ v8RunRealBenchmark().catch(e=>console.error("v8 benchmark",e)); });
-  if(d) d.addEventListener("click",v8DemoBenchmark);
 }
 
 // ================= HYPERPARAMETER GRID SEARCH (v9) =================
@@ -12345,26 +12146,15 @@ function v7RenderMissingAudit() {
 ):"Цей аудит не змінює значення. Він лише відділяє відсутню частоту від явно заданої нульової частоти."}</div>`;
 }
 
-function v7RenderTrust() {
-  const scoreEl = document.getElementById("v7TrustScore");
-  const body = document.getElementById("v7TrustBreakdown");
-  if (!scoreEl || !body) return;
-
-  const a = v7SnpCoverageAudit();
-  const total = a.totalCells || 1;
-  const coverage = (1-a.missingCells/total)*100;
-  const known = total-a.missingCells;
-  const q = known ? (a.matched.REAL+0.8*a.matched.LIT+0.3*a.matched.BLEND+0.05*a.matched.GLOBAL)/known*100 : 0;
-
-  // This is an evidence-quality score, deliberately not a claim of statistical confidence.
-  const trust = Math.max(0,Math.min(100,0.55*q+0.45*coverage));
-  scoreEl.textContent = Math.round(trust);
-
-  body.innerHTML = `
-    <div class="robustMetric"><span>Reference quality</span><span class="robustValue">${q.toFixed(1)}%</span></div>
-    <div class="robustMetric"><span>Frequency coverage</span><span class="robustValue">${coverage.toFixed(1)}%</span></div>
-    <div class="robustMetric"><span>Real-anchor share</span><span class="robustValue">${(known?a.matched.REAL/known*100:0).toFixed(1)}%</span></div>
-    <div class="note" style="margin-top:7px;">Evidence-quality index only; ${window.hx?hx("він не є p-value, довірчим інтервалом або ймовірністю правильного визначення походження.","it is not a p-value, a CI, or the probability that the ancestry call is correct."):"він не є p-value, довірчим інтервалом або ймовірністю правильного визначення походження."}</div>`;
+function v7RenderReferenceCoverage() {
+  const audit = v7SnpCoverageAudit();
+  const known = audit.totalCells - audit.missingCells;
+  function render(id, numerator, denominator) {
+    const element = document.getElementById(id);
+    if (element) element.textContent = denominator > 0 ? (100 * numerator / denominator).toFixed(1) + "%" : "—";
+  }
+  render("v7FrequencyCoverage", known, audit.totalCells);
+  render("v7MeasuredShare", audit.matched.REAL, known);
 }
 
 function v7Sensitivity(mode) {
@@ -12406,7 +12196,7 @@ function v7Init() {
     v7RenderEvidence();
     v7RenderSnpAudit();
     v7RenderMissingAudit();
-    v7RenderTrust();
+    v7RenderReferenceCoverage();
     v7Sensitivity("baseline");
 
     document.querySelectorAll("[data-v7audit]").forEach(btn => {
@@ -12605,7 +12395,7 @@ function simulateGenotype(truePop, opts) {
   opts = opts || {};
   const keepFrac = opts.keepFrac != null ? opts.keepFrac : 1; // <1 = consumer-kit stress test
   const matched = [];
-  for (const snp of REF_PANEL) {
+  for (const snp of opts.panel || REF_PANEL) {
     if (keepFrac < 1 && Math.random() > keepFrac) continue;
     const f = snp.freqs[truePop];
     if (f == null || isNaN(f)) continue;
@@ -12644,14 +12434,14 @@ function contWeightsOf(w) {
 }
 
 // Keep the simulation and its solvers interruptible while the Lab is in use.
-async function runValidation(nPerPop, { signal, onProgress } = {}) {
+async function runValidation(nPerPop, { signal, onProgress, simulationPanel = REF_PANEL, pilot = false } = {}) {
   const K = POPULATIONS.length;
   const populations = POPULATIONS;
   const panel = REF_PANEL;
   const coverage = window.__HELIX_PANEL_COV;
   const importedReference = window.__JEWISH_GSE21478_IMPORTED;
   const tuning = { alphaMult: 1, ...window.HELIX_TUNE };
-  const stressPerPop = Math.max(3, Math.floor(nPerPop / 2));
+  const stressPerPop = pilot ? 1 : Math.max(3, Math.floor(nPerPop / 2));
   const totalAttempts = K * nPerPop + populations.filter(pop => REAL_1000G_POPS.has(pop)).length * stressPerPop;
   let completed = 0;
   let nextYield = performance.now() + 24;
@@ -12696,7 +12486,7 @@ async function runValidation(nPerPop, { signal, onProgress } = {}) {
     for (let i = 0; i < nPerPop; i++, completed++) {
       const pause = checkpoint();
       if (pause) await pause;
-      const matched = simulateGenotype(truePop);
+      const matched = simulateGenotype(truePop, { panel: simulationPanel });
       if (matched.length < 15) continue;
       attachLocusWeights(matched);
       const hier = await runHierarchicalEM(matched, undefined, emOpts);
@@ -12754,7 +12544,7 @@ async function runValidation(nPerPop, { signal, onProgress } = {}) {
       for (let i = 0; i < stressPerPop; i++, completed++) {
         const pause = checkpoint();
         if (pause) await pause;
-        const m2 = simulateGenotype(truePop, { keepFrac: 0.60 });
+        const m2 = simulateGenotype(truePop, { keepFrac: 0.60, panel: simulationPanel });
         if (m2.length < 15) continue;
         attachLocusWeights(m2);
         const h2 = await runHierarchicalEM(m2, undefined, emOpts);
@@ -12779,7 +12569,7 @@ async function runValidation(nPerPop, { signal, onProgress } = {}) {
     stressContAcc: stressN ? stressContHits / stressN : null,
     nnlsContAcc: nnlsN ? nnlsContHits / nnlsN : null,
     emNnlsAgree: agreeN ? agreeSum / agreeN : null,
-    total, realN, proxyN, stressN,
+    total, realN, proxyN, stressN, pilot, panelSnps: simulationPanel.length,
     popConfusion,
     contConfusion,
     calibBins
@@ -12879,6 +12669,10 @@ function renderValidation(res) {
        <div class="pct" style="width:auto;">${pct(x)}</div>`
     : `<div class="pct" style="width:auto;">—</div>`;
   document.getElementById("valSummary").innerHTML = `
+    ${res.pilot ? `<p class="v11muted">${hx("Короткий прогін", "Pilot run")} · ${res.panelSnps} SNP · ${hx(
+      "по одному зразку на популяцію для перевірки всіх етапів симуляції.",
+      "one sample per population to exercise every simulation stage."
+    )}</p>` : ""}
     ${hmLabMetricCards([[hx("Континент","Continent"),res.contAcc],[hx("Регіон","Region"),res.regAcc],
       [hx("Найкращий збіг","Top-1 population"),res.top1],[hx("Серед трьох","Top-3 population"),res.top3]])}
     <div style="font-size:0.78rem;color:#8a8a95;margin:0 0 12px;">${window.hx?hx("Самоперевірка (генотипи за HWE з тих самих частот) задає верхню межу, а не є незалежним еталоном.","Self-simulation (HWE from the same freqs) — an upper bound, not an external gold standard."):"Самоперевірка (генотипи за HWE з тих самих частот) задає верхню межу, а не є незалежним еталоном."}</div>
@@ -12924,7 +12718,8 @@ function renderValidation(res) {
 
   run.addEventListener("click", async () => {
     if (activeRun) return;
-    const n = Number(sampleCount.value);
+    const pilot = sampleCount.value === "pilot";
+    const n = pilot ? 1 : Number(sampleCount.value);
     if (!Number.isInteger(n) || n < 1) return;
     if (!window.__admixReady || !window.__helixPanelReady) {
       status.textContent = hx("Панель ще не готова до перевірки.", "The reference panel is not ready for validation.");
@@ -12953,7 +12748,16 @@ function renderValidation(res) {
 
     try {
       await new Promise(resolve => setTimeout(resolve, 0));
-      const res = await runValidation(n, { signal: current.signal, onProgress: showProgress });
+      let simulationPanel;
+      if (pilot) {
+        const people = Object.values(v11FindRealData()?.individuals || {});
+        const ids = new Set(people.flatMap(person => Object.keys(person.genotypes || {})));
+        simulationPanel = REF_PANEL.filter(snp => ids.has(snp.rsid));
+        if (simulationPanel.length < 20) {
+          throw new Error(hx("Набір SNP 1000G для короткого прогону недоступний.", "The 1000G SNP set for the pilot run is unavailable."));
+        }
+      }
+      const res = await runValidation(n, { signal: current.signal, onProgress: showProgress, simulationPanel, pilot });
       renderValidation(res);
       const format = new Intl.NumberFormat(document.documentElement.lang);
       status.textContent = hx(
@@ -12982,58 +12786,128 @@ const V11_ANCHORS=["PJL","BEB","STU","ITU","JPT","CHS","CDX","KHV","LWK","GWD","
 function v11FindRealData(){
   return (typeof REAL_G1000_DATA!=="undefined" && REAL_G1000_DATA.individuals)?REAL_G1000_DATA:null;
 }
-function v11Runner(){
-  const names=["runRealG1000","runRealG1000Individual","inferIndividual","predictIndividual","classifyIndividual","runIndividualInference","scoreIndividual"];
-  return names.find(n=>typeof window[n]==="function")||null;
-}
-function v11Pred(r){
-  if(!r)return null;if(typeof r==="string")return r;
-  return r.population||r.pop||r.label||r.topPopulation||r.prediction||null;
-}
-function v11Top3(r){
-  if(!r||typeof r!=="object")return[];
-  const s=r.scores||r.popScores||r.populationScores||r.posterior||r.weights||{};
-  return Object.entries(s).sort((a,b)=>Number(b[1])-Number(a[1])).slice(0,3).map(x=>x[0]);
-}
-function v11RunPerson(p,exclude){
-  const n=v11Runner();if(!n)return null;
-  try{return window[n](p,exclude)}catch(e){try{return window[n](p)}catch(e2){return null}}
-}
-function v11Calc(rows,excludeEach){
-  let n=0,h1=0,h3=0,u=0;const by={},conf={};
-  for(const p of rows){
-    const truth=p.true_population;if(!truth)continue;
-    const r=v11RunPerson(p,excludeEach?truth:null), pred=v11Pred(r), top=v11Top3(r);n++;
-    by[truth]??={n:0,h1:0,h3:0,u:0,sub:{}};by[truth].n++;
-    if(!pred){u++;by[truth].u++;continue}
-    if(pred===truth){h1++;by[truth].h1++}else{by[truth].sub[pred]=(by[truth].sub[pred]||0)+1}
-    if(top.includes(truth)){h3++;by[truth].h3++}
-    conf[truth]??={};conf[truth][pred]=(conf[truth][pred]||0)+1;
+async function evaluate1000GPopulations(input, mode, onProgress) {
+  const isLoo = mode !== "real";
+  const labels = input.labels;
+  const alphaMult = window.HELIX_TUNE?.alphaMult ?? 1;
+  const samples = input.samples.map((calls, i) => ({ calls, truth: input.samplePopulations[i] }))
+    .filter(sample => mode !== "18" || V11_ANCHORS.includes(sample.truth));
+  const byPopulation = new Map();
+  const continentByPopulation = new Map(POP_META.map(meta => [meta.code, meta.cont]));
+  let scored = 0, top1 = 0, top3 = 0, sameContinent = 0;
+  for (const [index, { calls, truth }] of samples.entries()) {
+    const row = byPopulation.get(truth) || { tested: 0, scored: 0, top1: 0, top3: 0, sameContinent: 0, predictions: new Map() };
+    byPopulation.set(truth, row);
+    row.tested++;
+    const excludedIndex = isLoo ? labels.indexOf(truth) : -1;
+    if (isLoo && excludedIndex < 0) throw new Error("Excluded population is missing from the reference panel");
+    const fitLabels = labels.filter((_, i) => i !== excludedIndex);
+    const available = input.markers.filter(marker => calls.has(marker.id));
+    if (available.length >= 20) {
+      // Each locus has equal total weight, independent of frequencies in the excluded column.
+      const locusSizes = new Map();
+      for (const marker of available) locusSizes.set(marker.locus, (locusSizes.get(marker.locus) || 0) + 1);
+      const matched = available.map(marker => ({
+        snp: marker.snp, dosage: calls.get(marker.id), weight: 1 / locusSizes.get(marker.locus)
+      }));
+      const frequencies = available.map(marker => marker.frequencies.filter((_, i) => i !== excludedIndex));
+      const alpha = adaptiveAlpha(0.10, locusSizes.size, undefined, undefined, undefined, alphaMult);
+      const weights = await runEMGeneric(matched, fitLabels, frequencies, alpha);
+      if (weights.some(weight => !Number.isFinite(weight))) {
+        throw new Error(hx("Модель повернула некоректні ваги.", "The fit returned invalid weights."));
+      }
+      const ranked = fitLabels.map((code, i) => ({ code, weight: weights[i] }))
+        .sort((a, b) => b.weight - a.weight);
+      const predicted = ranked[0].code;
+      row.predictions.set(predicted, (row.predictions.get(predicted) || 0) + 1);
+      row.scored++;
+      scored++;
+      if (predicted === truth) { row.top1++; top1++; }
+      if (ranked.slice(0, 3).some(entry => entry.code === truth)) { row.top3++; top3++; }
+      if (continentByPopulation.get(predicted) === continentByPopulation.get(truth)) {
+        row.sameContinent++;
+        sameContinent++;
+      }
+    }
+    onProgress(index + 1, samples.length);
+    if ((index + 1) % 4 === 0) await new Promise(resolve => setTimeout(resolve, 0));
   }
-  const pops=Object.keys(by),bal=pops.length?pops.reduce((s,p)=>s+by[p].h1/by[p].n,0)/pops.length:0;
-  return {n,h1,h3,u,acc:n?h1/n:0,top3:n?h3/n:0,cov:n?(n-u)/n:0,bal,by,conf};
+  return { byPopulation, tested: samples.length, scored, top1, top3, sameContinent };
 }
-function v11Render(r,title){
-  document.getElementById("v11Metrics").innerHTML=`<div class="v11grid"><div class="v11stat"><b>${(r.acc*100).toFixed(1)}%</b><span>${hx("Найкращий збіг", "top-1 accuracy")}</span></div><div class="v11stat"><b>${(r.top3*100).toFixed(1)}%</b><span>${hx("Збіг серед трьох найкращих", "top-3 accuracy")}</span></div><div class="v11stat"><b>${(r.bal*100).toFixed(1)}%</b><span>${hx("Збалансована точність", "balanced accuracy")}</span></div><div class="v11stat"><b>${(r.cov*100).toFixed(1)}%</b><span>${hx("Покриття", "coverage")}</span></div></div>`;
-  const pops=Object.keys(r.by).sort();
-  let t=`<h3 style="font-size:.86rem;">${title} — ${hx("за популяціями","per population")}</h3><div style="overflow:auto"><table class="v11table"><tr><th>${hx("Справжня група","Truth")}</th><th>N</th><th>Top-1</th><th>Top-3</th><th>${hx("Покриття","Coverage")}</th><th>${hx("Найчастіша заміна","Top substitute")}</th></tr>`;
-  for(const p of pops){const x=r.by[p],s=Object.entries(x.sub).sort((a,b)=>b[1]-a[1])[0];t+=`<tr><td><b>${p}</b></td><td>${x.n}</td><td>${(x.h1/x.n*100).toFixed(1)}%</td><td>${(x.h3/x.n*100).toFixed(1)}%</td><td>${((x.n-x.u)/x.n*100).toFixed(1)}%</td><td>${s?s[0]+" ("+s[1]+")":"—"}</td></tr>`}t+="</table></div>";
-  t+=`<h3 style="font-size:.86rem;margin-top:12px;">${hx("Матриця помилок","Confusion matrix")}</h3><div style="overflow:auto"><table class="v11table"><tr><th>${hx("Справжня ↓ / передбачена →","Truth ↓ / Pred →")}</th>`+pops.map(p=>`<th>${p}</th>`).join("")+"</tr>";
-  for(const a of pops){t+=`<tr><td><b>${a}</b></td>`+pops.map(b=>`<td class="${a===b&&(r.conf[a]||{})[b]?'v11diag':''}">${(r.conf[a]||{})[b]||""}</td>`).join("")+"</tr>"}t+="</table></div>";
-  document.getElementById("v11Results").innerHTML=t;
+
+function render1000GPopulationBenchmark(result, input, mode) {
+  const isLoo = mode !== "real";
+  const rate = (numerator, denominator) => denominator ? (100 * numerator / denominator).toFixed(1) + "%" : "—";
+  const name = mode === "18" ? hx("LOO · 18 опорних популяцій", "LOO · 18 anchor populations")
+    : isLoo ? hx("LOO · 26 популяцій", "LOO · 26 populations")
+    : hx("Базова перевірка · 1000G", "Baseline · 1000G");
+  const metrics = [
+    [`${result.scored}/${result.tested}`, hx("Оцінені зразки", "Samples scored")],
+    [rate(result.sameContinent, result.scored), hx("Збіг континенту", "Same-continent match")],
+    ...(!isLoo ? [
+      [rate(result.top1, result.scored), hx("Популяція в Top-1", "Population in top 1")],
+      [rate(result.top3, result.scored), hx("Популяція в Top-3", "Population in top 3")]
+    ] : [])
+  ];
+  document.getElementById("v11Metrics").innerHTML = `<h3>${name}</h3>
+    <p class="v11muted">${input.markers.length} SNP · ${input.labels.length} ${hx("референсних популяцій 1000G", "1000G reference populations")}. ${isLoo ? hx(
+      "Для кожного зразка його популяцію видалено з референсних частот перед підбором ваг. Результат показує найкращі альтернативи.",
+      "Each sample’s source population is removed from the frequency panel before fitting. The results show the best alternatives."
+    ) : hx("Ваги підбираються за всіма референсними популяціями 1000G.", "Weights are fitted across all 1000G reference populations.")}</p>
+    <div class="v11grid">${metrics.map(([value, label]) => `<div class="v11stat"><b>${value}</b><span>${label}</span></div>`).join("")}</div>`;
+  const grouped = [...result.byPopulation.entries()].sort(([a], [b]) => a.localeCompare(b));
+  const predictedCodes = [...new Set(grouped.flatMap(([, row]) => [...row.predictions.keys()]))].sort();
+  const tableRows = grouped.map(([truth, row]) => {
+    const [prediction, matches] = [...row.predictions.entries()].sort((a, b) => b[1] - a[1])[0] || [];
+    return `<tr data-truth="${truth}"><th scope="row">${truth}</th><td>${row.scored}/${row.tested}</td>
+      <td>${rate(row.sameContinent, row.scored)}</td>
+      ${isLoo ? "" : `<td>${rate(row.top1, row.scored)}</td><td>${rate(row.top3, row.scored)}</td>`}
+      <td>${prediction ? `${prediction} (${matches})` : "—"}</td></tr>`;
+  }).join("");
+  document.getElementById("v11Results").innerHTML = `
+    <h3>${hx("Результати за популяціями", "Results by population")}</h3>
+    <div class="hmBenchmarkPopulationTable"><table class="v11table"><thead><tr>
+      <th>${hx("Популяція зразка", "Sample population")}</th><th>N</th><th>${hx("Збіг континенту", "Same continent")}</th>
+      ${isLoo ? "" : "<th>Top-1</th><th>Top-3</th>"}
+      <th>${hx("Найчастіший прогноз", "Most frequent prediction")}</th>
+    </tr></thead><tbody>${tableRows}</tbody></table></div>
+    <h3>${hx("Матриця прогнозів", "Prediction matrix")}</h3>
+    <div class="hmBenchmarkPopulationTable"><table class="v11table" data-population-matrix><thead><tr>
+      <th>${hx("Вихідна ↓ / прогноз →", "Source ↓ / prediction →")}</th>
+      ${predictedCodes.map(code => `<th scope="col">${code}</th>`).join("")}
+    </tr></thead><tbody>${grouped.map(([truth, row]) => `<tr data-truth="${truth}"><th scope="row">${truth}</th>
+      ${predictedCodes.map(code => `<td data-prediction="${code}">${row.predictions.get(code) || ""}</td>`).join("")}
+    </tr>`).join("")}</tbody></table></div>`;
 }
-function v11Run(mode){
-  const d=v11FindRealData(),s=document.getElementById("v11Status");
-  if(!d){s.innerHTML=`<span class="v11warn">${hx("Дані REAL_G1000_DATA не знайдено.","REAL_G1000_DATA not found.")}</span>`;return}
-  const rows=Object.values(d.individuals).filter(p=>mode==="18"?V11_ANCHORS.includes(p.true_population):true);
-  if(!v11Runner()){s.innerHTML=`<span class="v11warn">${hx("РЕАЛЬНІ ДАНІ Є / ПОТРІБЕН АДАПТЕР","REAL DATA PRESENT / ADAPTER NEEDED")}</span> ${hx("Немає стабільної функції аналізу окремих зразків; точність не вигадується.","No stable individual-inference function is exposed; accuracy is not fabricated.")}`;return}
-  s.textContent=hx("Виконується…","Running…");
-  setTimeout(()=>{const r=v11Calc(rows,mode!=="real");s.innerHTML=`<span class="v11ok">${hx("ПЕРЕВІРКУ НА РЕАЛЬНИХ ДАНИХ ЗАВЕРШЕНО","REAL BENCHMARK COMPLETE")}</span> ${hx("Оцінено лише вбудовані реальні зразки.","Only embedded real individuals were evaluated.")}`;v11Render(r,mode==="18"?hx("LOO на 18 реальних опорних групах","18 REAL-anchor LOO"):hx("Перевірка 26 популяцій на реальних даних","26-population REAL benchmark"))},30);
-}
-function v11Init(){
-  document.getElementById("v11Real")?.addEventListener("click",()=>v11Run("real"));
-  document.getElementById("v11AllLoo")?.addEventListener("click",()=>v11Run("loo"));
-  document.getElementById("v11AnchorLoo")?.addEventListener("click",()=>v11Run("18"));
+
+function v11Init() {
+  const status = document.getElementById("v11Status");
+  const controls = new Map([
+    [document.getElementById("v11Real"), "real"],
+    [document.getElementById("v11AllLoo"), "loo"],
+    [document.getElementById("v11AnchorLoo"), "18"]
+  ]);
+  let running = false;
+  controls.forEach((mode, button) => button.addEventListener("click", async () => {
+    if (running) return;
+    running = true;
+    controls.forEach((_, control) => { control.disabled = true; });
+    status.textContent = hx("Підготовка зразків 1000G…", "Preparing 1000G samples…");
+    try {
+      const input = prepare1000GBenchmark();
+      const result = await evaluate1000GPopulations(input, mode, (done, total) => {
+        status.textContent = hx(`Оцінено ${done} із ${total} зразків`, `Evaluated ${done} of ${total} samples`);
+      });
+      if (!result.scored) throw new Error(hx("Замало доступних SNP у зразках.", "Too few callable SNPs in the samples."));
+      render1000GPopulationBenchmark(result, input, mode);
+      status.textContent = hx("ПЕРЕВІРКУ НА РЕАЛЬНИХ ДАНИХ ЗАВЕРШЕНО", "REAL BENCHMARK COMPLETE");
+    } catch (error) {
+      status.textContent = hx("Помилка бенчмарку. ", "Benchmark error. ") + error.message;
+    } finally {
+      running = false;
+      controls.forEach((_, control) => { control.disabled = false; });
+    }
+  }));
 }
 
 // ========== REAL 1000G NYGC individuals (external gold standard) ==========
@@ -13216,7 +13090,7 @@ v11Init();
 // ================= v12 TRUE SNP HOLD-OUT =================
 const V12_ANCHORS=["PJL","BEB","STU","ITU","JPT","CHS","CDX","KHV","LWK","GWD","MSL","ESN","ASW","ACB","MXL","PUR","CLM","PEL"];
 
-function prepareSnpHoldout() {
+function prepare1000GBenchmark() {
   const individuals = v11FindRealData()?.individuals;
   if (!individuals) throw new Error(hx("Набір зразків 1000G недоступний.", "The 1000G samples are unavailable."));
   const labels = POPULATIONS.filter(code => REAL_1000G_POPS.has(code));
@@ -13241,7 +13115,13 @@ function prepareSnpHoldout() {
     return calls;
   });
   const observed = new Set(samples.flatMap(calls => [...calls.keys()]));
-  return { labels, markers: markers.filter(marker => observed.has(marker.id)), samples, candidateCount: candidateIds.size };
+  return {
+    labels,
+    markers: markers.filter(marker => observed.has(marker.id)),
+    samples,
+    samplePopulations: records.map(person => person.true_population),
+    candidateCount: candidateIds.size
+  };
 }
 
 function renderSnpHoldout(out, fraction, split, result, input) {
@@ -13324,7 +13204,7 @@ function initSnpHoldoutBenchmarks() {
     view.progress.hidden = false;
     progress(view, 0, 1);
     try {
-      const input = prepareSnpHoldout();
+      const input = prepare1000GBenchmark();
       const alphaMult = window.HELIX_TUNE?.alphaMult ?? 1;
       if (input.markers.length < 25 || !input.samples.length) {
         throw new Error(hx("Замало SNP із виміряними частотами 1000G.", "Too few SNPs with measured 1000G frequencies."));
@@ -13378,9 +13258,18 @@ if (typeof window.handleFile === 'function') { try { window.__admixReady = true;
 // Expose core pipeline functions to later scripts (result cache, benchmarks, model fingerprint).
 // They are declared inside __helixRunAfterPanel, so without this a later script calling
 // computeAdmixture() throws "computeAdmixture is not defined" after a kit upload.
+window.helixAnalyzeComparisonKit = async function (text) {
+  const savedEvidence = LAST_ORACLE_EVIDENCE;
+  const generation = window.__helixAnalysisGen;
+  try {
+    return await computeAdmixture(await parseRawDNA(text));
+  } finally {
+    if (generation === window.__helixAnalysisGen) LAST_ORACLE_EVIDENCE = savedEvidence;
+  }
+};
 try {
   const __expose = { renderReferenceQualityV6: renderReferenceQualityV6, QualityV6: QualityV6,
-    v7Init: v7Init, v8Init: v8Init, v9Init: v9Init, v9cInit: v9cInit,
+    v7Init: v7Init, v9Init: v9Init, v9cInit: v9cInit,
     drawPCAView: drawPCAView, helixPopDisplayName: helixPopDisplayName, computeAdmixture: typeof computeAdmixture === "function" ? computeAdmixture : undefined,
     runRealOnlyEM: typeof runRealOnlyEM === "function" ? runRealOnlyEM : undefined,
     runHierarchicalEM: typeof runHierarchicalEM === "function" ? runHierarchicalEM : undefined,

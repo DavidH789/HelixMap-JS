@@ -17,6 +17,7 @@
     refpanel: ['reference panel', 'reference', 'panel', 'референс', 'панель'],
     gcie: ['gcie', 'community', 'communities', 'спільнот', 'рушій'],
     harmony: ['harmony', 'history', 'істор'],
+    inheritance: ['inheritance', 'trio phasing', 'parent', 'успадкуван', 'батьків'],
     compare: ['compare', 'kit', 'порівня', 'набор'],
     reports: ['report', 'export', 'звіти', 'звіт', 'експорт'],
     lab: ['lab', 'laboratory', 'benchmark', 'audit', 'лаборатор', 'перевірк'],

@@ -10,6 +10,7 @@
     { id:'reference', uk:'Якість референсів', en:'Reference quality', icon:'M4 5h16v14H4z M4 9h16 M8 13h5 M8 16h8', du:'Джерела частот, покриття та локальні файли.', de:'Frequency sources, coverage and local files.' },
     { id:'pca', uk:'Стабільність PCA', en:'PCA stability', icon:'M4 20V4 M4 20h16 M8 15h.1 M12 10h.1 M17 7h.1', du:'Стійкість осей, LD і виключення популяцій.', de:'Axis stability, LD and population exclusion.' },
     { id:'benchmarks', uk:'Бенчмарки', en:'Benchmarks', icon:'M4 20h16 M6 16v-5 M11 16V7 M16 16V4', du:'Базові порівняння, LOO та підбір параметрів.', de:'Baseline comparisons, LOO and parameter tuning.' },
+    { id:'inheritance', uk:'Успадкування ДНК', en:'DNA Inheritance', icon:'M4 8h16l-4-4 M20 16H4l4 4', du:'Переглянь результати PatMat або спробуй приклад з одним зразком.', de:'Open PatMat results or try the single-sample demo.' },
     { id:'archive', uk:'Архів', en:'Archive', icon:'M3 5h18v4H3z M5 9v11h14V9 M9 13h6', du:'Попередні перевірки та історія змін.', de:'Previous checks and change history.' }
   ];
   var tabs = document.getElementById('hmLabTabs');
@@ -106,7 +107,7 @@
       event.preventDefault(); select(sections[next].id, true);
     });
     tabs.appendChild(button);
-    if (index) makeIntro(s);
+    if (index && s.id !== 'inheritance') makeIntro(s);
   });
 
   var overview = document.getElementById('hmLabPanel-overview');

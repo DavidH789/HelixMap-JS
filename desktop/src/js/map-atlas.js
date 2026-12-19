@@ -253,6 +253,25 @@
       drawer.append(input,list,foot);
       fill();
     }
+    function cardArtwork(feature,kind){
+      const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+      svg.setAttribute('viewBox','0 0 108 84');svg.setAttribute('aria-hidden','true');
+      if(feature){
+        const shape=mainland(feature),projection=d3.geoMercator().fitExtent([[9,8],[99,76]],shape);
+        const path=document.createElementNS(ns,'path');
+        path.setAttribute('d',d3.geoPath(projection)(shape));svg.append(path);
+      }else{
+        const path=document.createElementNS(ns,'path');
+        path.setAttribute('d','M25 54L53 24 83 51M25 54L55 66 83 51');
+        path.setAttribute('class','hmCardConnections');svg.append(path);
+        for(const [cx,cy,r] of [[25,54,6],[53,24,8],[83,51,6],[55,66,4]]){
+          const circle=document.createElementNS(ns,'circle');
+          circle.setAttribute('cx',cx);circle.setAttribute('cy',cy);circle.setAttribute('r',r);svg.append(circle);
+        }
+      }
+      const box=el('div','hmCardArtwork');
+      box.dataset.kind=kind;box.append(svg);return box;
+    }
     function card(feature, point, row) {
       if(!enabled())return false;
       const name=feature?api.countryName(feature.properties.name):row?.name||pointLabelName(point);
@@ -262,28 +281,51 @@
       returnTo=null;
       header('card',name);
       const body=el('div','hmAtlasBody');
+      body.classList.add('hmCardBody');
+      const kind=feature?'country':(row?.p||point)?.kind||'population';
+      const kindLabel=kind==='diaspora'?tr('Jewish diaspora','Єврейська діаспора'):
+        kind==='region'?tr('Regional result','Регіональний результат'):
+        kind==='country'?tr('Country references','Референси країни'):tr('Reference population','Референсна популяція');
+      const identity=el('div','hmCardIdentity');
+      identity.append(cardArtwork(feature||row?.p.feature||refs[0]?.p.feature,kind));
+      body.append(identity);
       if(refs.length) {
         const best=refs[0];
         const metric=sim()?distance(best.dist):percent(refs.reduce((n,r)=>n+r.pct,0));
         const type=sim()?tr('Closest reference','Найближчий референс'):tr('Model contribution','Внесок у модель');
-        const hero=el('div','hmAtlasMetric');
-        hero.append(el('span','',type),el('strong','',metric));
-        body.append(hero);
+        const hero=el('div','hmAtlasMetric hmCardMetric');
+        hero.append(el('span','hmCardKind',kindLabel),el('strong','',metric),el('span','',type));
+        identity.append(hero);
+        const explanation=sim()
+          ?tr('Distance to the closest eligible reference for this selection.','Відстань до найближчого доступного референсу для цього вибору.')
+          :kind==='country'
+            ?tr('Combined contribution of populations mapped to this country.','Сумарний внесок популяцій, зіставлених із цією країною.')
+            :tr('Contribution of this reference group to the model.','Внесок цієї референсної групи в модель.');
+        body.append(el('p','hmCardExplanation',explanation));
+        const details=el('details','hmCardDetails'),detailsLabel=el('summary','',
+          tr('References and markers','Референси та маркери')+' · '+refs.length);
+        detailsLabel.append(el('span','hmCardReferencePreview',best.name));
+        const referenceList=el('div','hmCardReferenceList');
+        details.append(detailsLabel,referenceList);
         for(const r of refs) {
           const item=el('div','hmAtlasReference');
           const line=el('div','hmAtlasRow');
           line.append(rowLabel(r));
-          if(refs.length>1)line.append(el('b','',value(r)));
+          line.append(el('b','',value(r)));
           item.append(line);
           if(r.dist!=null) {
             item.append(el('small','',(sim()?'':distance(r.dist)+' · ')+r.n.toLocaleString()+' SNP · '+tr('Tier ','Рівень ')+r.tier));
           } else if(r.p.kind!=='region')item.append(el('small','',tr('Insufficient data for distance','Недостатньо даних для відстані')));
           if(sim()&&r.pct>0)item.append(el('small','',tr('Model contribution ','Внесок у модель ')+percent(r.pct)));
-          body.append(item);
+          referenceList.append(item);
         }
+        body.append(details);
         if(best.p.kind==='diaspora'||best.p.kind==='region')body.append(el('p','',tr('Approximate reference location. This signal is separate from country totals.','Умовне розташування. Цей сигнал показано окремо від підсумків країн.')));
         if(sim())body.append(el('p','',tr('Smaller distances indicate closer references. SNP sets can vary.','Менша відстань означає ближчий референс. Набори SNP можуть відрізнятися.')));
-      } else body.append(el('p','',tr('No direct result in this view. Nearby sources may extend into this country.','У цьому режимі немає прямого результату. Колір може надходити від сусідніх джерел.')));
+      } else {
+        identity.append(el('span','hmCardKind',kindLabel));
+        body.append(el('p','',tr('No direct result in this view. Nearby sources may extend into this country.','У цьому режимі немає прямого результату. Колір може надходити від сусідніх джерел.')));
+      }
       if(nearby.length) {
         body.append(el('small','',tr('Separate reference points','Окремі референсні точки')));
         for(const r of nearby) body.append(button(r.name+' · '+value(r),()=>card(null,null,r),'hmAtlasLink'));
@@ -349,11 +391,11 @@
         select.onchange=()=>{controls.radius.value=select.value;controls.radius.dispatchEvent(new Event('change'));};
         row.append(select);body.append(row);
         slider(tr('Opacity','Непрозорість'),25,100,5,controls.opacity.value,'%',v=>{
-          controls.opacity.value=v;controls.opacity.dispatchEvent(new Event('input'));
+          controls.opacity.value=v;controls.opacity.dispatchEvent(new Event('input'));api.refreshMotion();
         });
       }
       slider(tr('Contrast','Контраст'),60,160,5,read('hm_atlas_contrast','100'),'%',v=>{write('hm_atlas_contrast',v);repaint();});
-      slider(tr('Border width','Товщина кордонів'),.3,2.5,.05,read('hm_atlas_line','1.05'),' px',v=>{write('hm_atlas_line',v);sync();});
+      slider(tr('Border width','Товщина кордонів'),.3,2.5,.05,read('hm_atlas_line','1.05'),' px',v=>{write('hm_atlas_line',v);sync();api.refreshMotion();});
       const labels=el('label','hmAtlasRow'),cb=el('input');cb.type='checkbox';cb.checked=read('hm_atlas_names','no')==='yes';
       cb.onchange=()=>{write('hm_atlas_names',cb.checked?'yes':'no');updateLabels();};
       labels.append(cb,el('span','',tr('Country labels','Назви країн')));body.append(labels);
@@ -384,13 +426,20 @@
         if(places.some(p=>Math.abs(p.x-x)<p.half+half&&Math.abs(p.y-y)<18*scale))continue;
         places.push({x,y,half,xy,text});
       }
+      labels.datum(scale);
+      scaleLabels(t.k);
       labels.selectAll('text').data(places).join('text').text(d=>d.text)
-        .attr('x',d=>d.xy[0]).attr('y',d=>d.xy[1]).attr('font-size',11*scale/t.k)
-        .attr('stroke-width',2.7*scale/t.k);
+        .attr('x',d=>d.xy[0]).attr('y',d=>d.xy[1]);
+    }
+    function scaleLabels(k) {
+      const labels=state.g.node().querySelector('.hmAtlasLabels');
+      if(!labels)return;
+      const group=d3.select(labels), unit=group.datum()/k;
+      group.attr('font-size',11*unit).attr('stroke-width',2.7*unit);
     }
     new ResizeObserver(updateLabels).observe(canvas);
     sync();
-    return {prepare,card,showList,updateLabels,sync,close,focused:()=>!!selection.size,
+    return {prepare,card,showList,updateLabels,scaleLabels,sync,close,focused:()=>!!selection.size,
       visible:rows=>selection.size?rows.filter(r=>selection.has(r.pop)):rows};
   }
   window.HelixAtlas={register,create};

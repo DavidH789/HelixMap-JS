@@ -115,6 +115,7 @@ html[data-hm-ui="scientific"] #uxPanel-lab :is(.auditTable,.sigTable) td {color:
 #v11Metrics .v11stat span {color:var(--ink-dim);font-size:.78rem}
 #v11Results {overflow-x:auto}
 #v11Results .v11table :is(td,th) {padding:8px;color:var(--ink);border-color:var(--line-soft)}
+.hmBenchmarkPopulationTable {overflow-x:auto}
 .hmArchiveNote {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
 .hmArchiveNote button,.hmLabRecentList button {
   border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--accent);padding:8px 12px;font:inherit;font-size:.8rem;font-weight:650;cursor:pointer

@@ -20,11 +20,38 @@
     if(!regs.length)note(host,'Analyze a kit to see regional model results.','Проаналізуйте набір, щоб побачити регіональні результати.');
     else {
       const total=regs.reduce((n,r)=>n+r.pct,0), denominator=Math.max(100,total);let pos=0;
-      const chart=make('div','hm008Donut'),segments=[];
+      const overview=make('div','hmRegionOverview'),chart=make('div','hm008Donut'),segments=[];
       regs.forEach((r,i)=>{const next=pos+r.pct/denominator*100;segments.push(`${palette[i%palette.length]} ${pos}% ${next}%`);pos=next;});if(pos<100)segments.push(`#d8d9e5 ${pos}% 100%`);
-      chart.style.background='conic-gradient('+segments.join(',')+')';const center=make('div','hm008DonutCenter');center.append(make('b','',total.toFixed(1)+'%'),make('small','',tr('shown','показано')));chart.append(center);host.append(chart);
-      regs.forEach((r,i)=>bar(host,nameRegion(r.region),r.pct,palette[i%palette.length]));
-      note(host,'Reported regional model contributions; not genealogical percentages. The uncolored remainder is not displayed by the model.','Показані внески регіонів у модель, не генеалогічні відсотки. Сірий залишок не відображений у результатах моделі.');
+      chart.style.background='conic-gradient('+segments.join(',')+')';
+      chart.setAttribute('role','img');
+      chart.setAttribute('aria-label',tr('Total model contribution shown ','Сума показаних внесків моделі ')+total.toFixed(1)+'%');
+      const center=make('div','hm008DonutCenter');
+      center.append(make('b','',total.toFixed(1)+'%'),make('small','',tr('shown','показано')));
+      chart.append(center);
+      const caption=make('div','hmRegionCaption');
+      caption.append(make('b','',tr('Your regional overview','Ваш регіональний огляд')),
+        make('span','',tr('Regions in the results','Регіонів у результатах')+' · '+regs.length),
+        make('small','',regs.length>5?tr('Top five by model contribution','П’ять найбільших внесків у модель'):tr('Model contributions','Внески в модель')));
+      overview.append(chart,caption);host.append(overview);
+      const primary=make('div','hmRegionList'),extra=make('div','hmRegionList');
+      extra.id='hmRegionExtra';extra.hidden=true;
+      regs.forEach((r,i)=>{
+        const row=make('div','hmRegionRow'),label=make('div','hmRegionLabel'),dot=make('i');
+        const color=palette[i%palette.length];row.style.setProperty('--region-color',color);
+        label.append(dot,make('span','',nameRegion(r.region)),make('b','',r.pct.toFixed(1)+'%'));
+        const track=make('div','hmRegionTrack'),fill=make('i');
+        fill.style.width=Math.min(100,r.pct)+'%';track.append(fill);
+        row.append(label,track);(i<5?primary:extra).append(row);
+      });
+      host.append(primary);
+      if(regs.length>5){
+        const toggle=make('button','hmRegionToggle');
+        toggle.type='button';toggle.setAttribute('aria-controls',extra.id);toggle.setAttribute('aria-expanded','false');
+        const update=()=>{toggle.textContent=extra.hidden?tr('All regions','Усі регіони')+' ('+regs.length+')':tr('Show top five','Показати п’ять найбільших');};
+        toggle.onclick=()=>{extra.hidden=!extra.hidden;toggle.setAttribute('aria-expanded',String(!extra.hidden));update();};
+        update();host.append(extra,toggle);
+      }
+      note(host,'Model contributions. The gray portion represents the remainder outside the displayed results.','Внески в модель. Сіра частина — залишок поза показаними результатами.');
     }
     if(!pops.length)note(top,'No population results yet.','Поки немає результатів популяцій.');
     else {pops.slice(0,5).forEach((r,i)=>bar(top,namePop(r.pop),r.pct,palette[i%palette.length]));note(top,'Model contributions, not genetic distances or similarity scores.','Внески в модель, а не генетичні відстані чи оцінки подібності.');}

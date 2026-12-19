@@ -5,6 +5,12 @@ const path = require('node:path');
 
 async function checkWorkspace() {
   window.helixNavigate('harmony');
+  document.getElementById('pdWaveRun').click();
+  const waveDeadline = Date.now() + 30000;
+  while (document.getElementById('pdWaveSave').disabled && Date.now() < waveDeadline)
+    await new Promise(resolve => setTimeout(resolve, 100));
+  const wavesReady = !document.getElementById('pdWaveSave').disabled &&
+    document.querySelectorAll('#pdWaveResult tbody tr').length === 9;
   const demo = document.getElementById('hceDemo');
   demo.click();
   document.getElementById('hceRun').click();
@@ -37,55 +43,68 @@ async function checkWorkspace() {
     !![...document.querySelectorAll('#hceResult summary')].find(s => s.textContent.includes('шарами') || s.textContent.includes('signal layers'));
   document.getElementById('hceSyn4Report').click();
   const refs = window.HarmonyPersonal.REFS;
-  const markers = window.REF_PANEL.filter(s => /^[ACGT]$/.test(s.derived) && s.q && refs.every(p => s.q[p] === 1 && Number.isFinite(s.freqs[p]))).slice(0, 180);
-  const vcf = ['##fileformat=VCFv4.2', '##reference=GRCh37', '#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\tTEST'];
-  markers.forEach((s, i) => {
-    const alt = { A: 'C', C: 'A', G: 'A', T: 'C' }[s.derived];
-    vcf.push([1 + i % 22, 1000001 + Math.floor(i / 22) * 1000000, s.rsid, s.derived, alt, '.', 'PASS', '.', 'GT', i % 3 === 0 ? '0/0' : '0/1'].join('\t'));
-  });
-  const transfer = new DataTransfer(); transfer.items.add(new File([vcf.join('\n') + '\n'], 'synthetic.vcf'));
-  const personalFile = document.getElementById('hpFile'), personalBuild = document.getElementById('hpBuild');
-  personalFile.files = transfer.files; personalFile.dispatchEvent(new Event('change'));
+  const raw = ['rsid\tchromosome\tposition\tgenotype'], bins = new Set();
+  for (const s of window.REF_PANEL) {
+    const m = window.HarmonyRawMarkerMap.markers[s.rsid];
+    if (!m || !refs.every(id => s.q?.[id] === 1)) continue;
+    const [chr, pos, a, b] = m, key = chr + ':' + Math.floor((pos - 1) / 1000000);
+    if (bins.has(key)) continue;
+    bins.add(key); raw.push([s.rsid, chr, pos, raw.length % 3 ? a + b : a + a].join('\t'));
+    if (raw.length === 181) break;
+  }
+  const transfer = new DataTransfer(); transfer.items.add(new File([raw.join('\n') + '\n'], 'synthetic.txt'));
+  const normalFile = document.getElementById('fileInput'), personalBuild = document.getElementById('hpBuild');
+  normalFile.files = transfer.files; normalFile.dispatchEvent(new Event('change'));
+  const sourceDeadline = Date.now() + 30000;
+  while (!window.HarmonySharedSource.get()?.ready && Date.now() < sourceDeadline) await new Promise(resolve => setTimeout(resolve, 100));
+  const sharedReady = window.HarmonySharedSource.get()?.type === 'raw-table' && window.HarmonySharedSource.get().ready;
+  window.helixNavigate('harmony');
+  const auto = document.getElementById('hpAuto'); auto.checked = true; auto.dispatchEvent(new Event('change'));
   personalBuild.value = 'GRCh37'; personalBuild.dispatchEvent(new Event('change'));
-  document.getElementById('hpRun').click();
+  const autoStarted = personalBuild.disabled;
   const personalDeadline = Date.now() + 60000;
-  while (!document.querySelector('#hpResult tbody tr') && document.getElementById('hpFile').disabled && Date.now() < personalDeadline)
+  while (!document.querySelector('#hpResult tbody tr') && document.getElementById('hpBuild').disabled && Date.now() < personalDeadline)
     await new Promise(resolve => setTimeout(resolve, 100));
   const personalReady = document.querySelectorAll('#hpResult > .hmGcieTableWrap tbody tr').length === 35;
+  auto.checked = false; auto.dispatchEvent(new Event('change'));
   const sensitivityReady = [...document.querySelectorAll('#hpResult details')].some(d =>
     (d.querySelector('summary')?.textContent.includes('Стійкість') || d.querySelector('summary')?.textContent.includes('sensitivity')) &&
     d.querySelectorAll('tbody tr').length === 3);
   const gateReady = [...document.querySelectorAll('#hpResult summary')].some(s =>
     s.textContent.includes('поза набором') || s.textContent.includes('Outside-candidate check'));
+  const refSelects = [...document.querySelectorAll('#hpRefControls select')];
+  const visibleModelNames = () => [...document.querySelectorAll('#hpResult > .hmGcieTableWrap tbody tr td:first-child')]
+    .map(cell => cell.textContent);
+  const previousLang = document.documentElement.lang;
+  document.documentElement.lang = 'en';
+  await Promise.resolve();
+  const englishNamesReady = refSelects[0].value === 'CEU' && refSelects[0].selectedOptions[0].textContent.includes('Utah') &&
+    visibleModelNames().some(name => name.includes('Utah') && name.includes('Houston') && name.includes('75%')) &&
+    visibleModelNames().every(name => !/\b(CEU|GIH|MXL|CHB|YRI)\b|_\d/.test(name));
+  document.documentElement.lang = 'uk';
+  await Promise.resolve();
+  const ukrainianNamesReady = refSelects[0].selectedOptions[0].textContent.includes('Юта') &&
+    visibleModelNames().some(name => name.includes('Юта') && name.includes('Г’юстон') && name.includes('75%'));
+  document.documentElement.lang = previousLang;
+  await Promise.resolve();
   document.getElementById('hpAuditShow').click();
   const auditReady = document.querySelectorAll('#hpAuditResult tbody tr').length === 4;
-  const refSelects = [...document.querySelectorAll('#hpRefControls select')];
-  const hgdpRef = window.HarmonyHGDPFrequencies.references[0].id;
+  const { id: hgdpRef, label: hgdpLabel } = window.HarmonyHGDPFrequencies.references[0];
   refSelects[0].value = hgdpRef; refSelects[0].dispatchEvent(new Event('change'));
   const supplementReady = refSelects.length === 5 && document.getElementById('hpPanelStatus').textContent.includes('HGDP') &&
     window.HarmonyHGDPPanel.build(window.REF_PANEL, refSelects.map(s => s.value), window.HarmonyHGDPFrequencies).panel.length >= 100;
-  const chosen = refSelects.map(s => s.value);
-  const selectedPanel = window.HarmonyHGDPPanel.build(window.REF_PANEL, chosen, window.HarmonyHGDPFrequencies).panel;
-  const customVcf = ['##fileformat=VCFv4.2', '##reference=GRCh37', '#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\tTEST'];
-  selectedPanel.slice(0, 180).forEach((s, i) => {
-    const alt = { A: 'C', C: 'A', G: 'A', T: 'C' }[s.derived];
-    customVcf.push([1 + i % 22, 1000001 + Math.floor(i / 22) * 1000000, s.rsid, s.derived, alt, '.', 'PASS', '.', 'GT', i % 3 ? '0/1' : '0/0'].join('\t'));
-  });
-  const customTransfer = new DataTransfer();
-  customTransfer.items.add(new File([customVcf.join('\n') + '\n'], 'synthetic-hgdp.vcf'));
-  personalFile.files = customTransfer.files; personalFile.dispatchEvent(new Event('change'));
   document.getElementById('hpRun').click();
   const customDeadline = Date.now() + 60000;
-  while (personalFile.disabled && Date.now() < customDeadline) await new Promise(resolve => setTimeout(resolve, 100));
+  while (personalBuild.disabled && Date.now() < customDeadline) await new Promise(resolve => setTimeout(resolve, 100));
   const supplementAnalysisReady = document.querySelectorAll('#hpResult > .hmGcieTableWrap tbody tr').length === 35 &&
-    document.getElementById('hpResult').textContent.includes(hgdpRef);
+    visibleModelNames().includes(hgdpLabel + ' (HGDP)') && visibleModelNames().every(name => !name.includes(hgdpRef));
   document.getElementById('hpRefsReset').click();
   const deadlineAudit = Date.now() + 5000;
   while (/Перевірка версії панелі|Checking panel version/.test(document.getElementById('hpAuditResult').textContent) && Date.now() < deadlineAudit)
     await new Promise(resolve => setTimeout(resolve, 50));
   const fingerprintReady = /збігаються зі знімком аудиту|match the audit snapshot/.test(document.getElementById('hpAuditResult').textContent);
   return {
-    harmony: document.getElementById('uxPanel-harmony').classList.contains('active'),
+    harmony: document.getElementById('uxPanel-harmony').classList.contains('active'), wavesReady,
     demoReady,
     benchmarkReady: !document.getElementById('hceBenchSave').disabled &&
       document.querySelectorAll('#hceBenchResult tbody tr').length === 5,
@@ -93,7 +112,8 @@ async function checkWorkspace() {
     pilotReportReady: document.querySelectorAll('#hcePilotResult tbody tr').length === 5,
     synReady,
     synReportReady: document.querySelectorAll('#hceSynResult tbody tr').length === 7,
-    anchorsAvailable, anchorsReady, diagnosticsReady, personalReady, sensitivityReady, gateReady, auditReady, supplementReady, supplementAnalysisReady, fingerprintReady,
+    anchorsAvailable, anchorsReady, diagnosticsReady, sharedReady, autoStarted, personalReady, sensitivityReady, gateReady, englishNamesReady, ukrainianNamesReady, auditReady,
+    supplementReady, supplementAnalysisReady, fingerprintReady,
     syn4ReportReady: document.querySelectorAll('#hceSyn4Result tbody tr').length === 13,
     g25Ready: document.getElementById('harmonyG25Target').options.length > 0
   };

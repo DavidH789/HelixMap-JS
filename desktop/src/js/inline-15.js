@@ -2,14 +2,29 @@
 (function helixKitCompare() {
   var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); };
   var T = function (uk, en) { return window.hx ? hx(uk, en) : en; };
+  var $ = id => document.getElementById(id);
+  var comparison = null;
+  var running = false;
+
+  function coverage(kit) {
+    if (!kit) return "";
+    var panel = window.REF_PANEL?.length;
+    var format = new Intl.NumberFormat(document.documentElement.lang, { maximumFractionDigits: 1 });
+    return panel ? format.format(kit.matched) + "/" + format.format(panel) + " SNP · " +
+      format.format(kit.matched / panel * 100) + "%" : format.format(kit.matched) + " SNP";
+  }
 
   function refreshKitA() {
     var el = document.getElementById("hmCmpKitA");
     if (!el) return;
     var a = window.__helixKitA;
-    el.innerHTML = a
-      ? "<b>Kit A:</b> " + esc(a.name) + " · " + a.matched.toLocaleString() + " " + T("SNP із панелі", "panel SNPs")
-      : T("Спершу завантаж свій файл на вкладці «Головна» — це буде набір A.", "First load your own file on Home — that becomes Kit A.");
+    if (comparison && comparison.a !== a) comparison = null;
+    el.textContent = a?.name || T("Завантаж зразок на Головній", "Load a sample on Home");
+    $("hmCmpCoverageA").textContent = coverage(a);
+    $("hmCmpKitB").textContent = comparison?.b.name || T("Файл ще не обрано", "No file selected");
+    $("hmCmpCoverageB").textContent = coverage(comparison?.b);
+    $("hmCmpChoose").disabled = !a || running;
+    $("hmCmpResult").style.display = comparison ? "block" : "none";
   }
 
   async function readKitText(file) {
@@ -31,19 +46,23 @@
 
   function toMap(arr, key) { var m = {}; (arr || []).forEach(function (x) { m[x[key]] = x.pct; }); return m; }
 
-  function rowsHtml(rows, nameOf, aLabel, bLabel) {
-    var maxV = 1;
-    rows.forEach(function (r) { maxV = Math.max(maxV, r.a, r.b); });
-    return '<table class="sigTable"><thead><tr><th></th><th>' + esc(aLabel) + '</th><th>' + esc(bLabel) + '</th><th>Δ</th></tr></thead><tbody>' +
+  function rowsHtml(rows, nameOf) {
+    if (!rows.length) return '<p class="note">' + T("Немає значень вище порога показу.", "No results above the display threshold.") + '</p>';
+    var format = new Intl.NumberFormat(document.documentElement.lang, {minimumFractionDigits:1,maximumFractionDigits:1});
+    return '<div class="hmDiagScroll"><table class="hmDiagTable hmKitTable"><thead><tr><th scope="col">' +
+      T("Група", "Group") + '</th><th scope="col">A</th><th scope="col">B</th><th scope="col">' +
+      T("B − A, в.п.", "B − A, pp") + '</th></tr></thead><tbody>' +
       rows.map(function (r) {
         var d = r.b - r.a;
-        var dTxt = (d > 0 ? "+" : "") + d.toFixed(1);
-        var dCol = Math.abs(d) < 1 ? "#8d919d" : (d > 0 ? "#5b7cfa" : "#c9a84a");
-        function bar(v, col) {
-          return '<div style="display:flex;align-items:center;gap:6px;"><div style="height:7px;width:' + Math.max(1, v / maxV * 90).toFixed(1) + 'px;background:' + col + ';border-radius:4px;"></div><span style="font-variant-numeric:tabular-nums;">' + v.toFixed(1) + '%</span></div>';
+        var direction = Math.abs(d) < .05 ? "flat" : d > 0 ? "up" : "down";
+        var dTxt = direction === "flat" ? format.format(0) : (d > 0 ? "+" : "−") + format.format(Math.abs(d));
+        function bar(v, kit) {
+          return '<td data-kit="' + kit + '"><span>' + format.format(v) + '%</span><span class="hmKitTrack" aria-hidden="true"><i style="width:' +
+            Math.min(100, Math.max(0, v)) + '%"></i></span></td>';
         }
-        return '<tr><td>' + esc(nameOf(r.key)) + '</td><td>' + bar(r.a, "#5ddea8") + '</td><td>' + bar(r.b, "#5b7cfa") + '</td><td style="color:' + dCol + ';font-variant-numeric:tabular-nums;">' + dTxt + '</td></tr>';
-      }).join("") + "</tbody></table>";
+        return '<tr><th scope="row">' + esc(nameOf(r.key)) + '</th>' + bar(r.a, "a") + bar(r.b, "b") +
+          '<td><span class="hmDiagDelta" data-direction="' + direction + '">' + dTxt + '</span></td></tr>';
+      }).join("") + "</tbody></table></div>";
   }
 
   function buildRows(aMap, bMap, minV, limit) {
@@ -63,56 +82,67 @@
     if (!a) { status.textContent = T("Спершу проаналізуй набір A на вкладці «Головна».", "Analyze Kit A on Home first."); return; }
     if (window.__helixAnalysisBusy) { status.textContent = T("Зачекайте, поки завершиться поточний аналіз.", "Wait for the current analysis to finish."); return; }
     window.__helixAnalysisBusy = true;
-    var savedOracle = (typeof LAST_ORACLE_EVIDENCE !== "undefined") ? LAST_ORACLE_EVIDENCE : null;
+    running = true;
+    comparison = null;
+    refreshKitA();
+    $("hmCmpKitB").textContent = file.name;
+    var generation = window.__helixAnalysisGen;
     try {
       status.textContent = T("Читаю набір B…", "Reading Kit B…");
-      await helixYield();
       var text = await readKitText(file);
-      var gm = await parseRawDNA(text);
       status.textContent = T("Обчислюю результат для набору B…", "Computing Kit B…");
-      await helixYield();
-      var b = await computeAdmixture(gm);
+      var b = await window.helixAnalyzeComparisonKit(text);
+      if (generation !== window.__helixAnalysisGen || a !== window.__helixKitA) return;
       if (!b) {
         status.textContent = T("У наборі B не знайдено SNP із панелі. Спробуй експортувати дані в іншому форматі (23andMe / AncestryDNA / MyHeritage).", "No panel SNPs found in Kit B. Try another export (23andMe / AncestryDNA / MyHeritage).");
         out.style.display = "none";
         return;
       }
       var bName = file.name || "Kit B";
-      var aLabel = "A · " + a.name, bLabel = "B · " + bName;
-      if (aLabel.length > 24) aLabel = aLabel.slice(0, 22) + "…";
-      if (bLabel.length > 24) bLabel = bLabel.slice(0, 22) + "…";
+      comparison = {a, b: {name:bName, pct:b.pct, regPct:b.regPct, matched:b.matched}};
+      renderComparison();
+      status.textContent = "";
+    } catch (err) {
+      status.textContent = hx("Помилка: ","Error: ") + (err && err.message ? err.message : err);
+    } finally {
+      if (generation === window.__helixAnalysisGen) {
+        window.__helixAnalysisBusy = false;
+      }
+      running = false;
+      refreshKitA();
+    }
+  }
 
+  function renderComparison() {
+      refreshKitA();
+      if (!comparison) return;
+      var {a,b} = comparison, out = $("hmCmpResult");
       var aReg = toMap(a.regPct, "region"), bReg = toMap(b.regPct, "region");
       var regName = {}; REGION_META.forEach(function (r) { regName[r.code] = r.name; });
       var popName = {}; POP_META.forEach(function (p) { popName[p.code] = p.name; });
 
       var regRows = buildRows(aReg, bReg, 0.5, 0);
+      regRows.sort((x,y) => Math.abs(y.b-y.a) - Math.abs(x.b-x.a));
       var overlap = 0;
       Object.keys(aReg).forEach(function (k) { overlap += Math.min(aReg[k] || 0, bReg[k] || 0); });
       var popRows = buildRows(toMap(a.pct, "pop"), toMap(b.pct, "pop"), 1, 15);
 
       out.innerHTML =
-        '<div class="note" style="margin-bottom:10px;">' + T("Спільний регіональний профіль (сума мінімумів)", "Shared regional profile (sum of minimums)") +
-        ': <b style="font-size:1rem;">' + overlap.toFixed(1) + '%</b> · Kit A ' + a.matched.toLocaleString() + ' SNP · Kit B ' + b.matched.toLocaleString() + ' SNP</div>' +
-        '<div class="tierHead">' + T("Регіони", "Regions") + '</div>' + rowsHtml(regRows, function (k) { return regName[k] || k; }, aLabel, bLabel) +
-        '<div class="tierHead" style="margin-top:18px;">' + T("Топ популяцій (до 15)", "Top populations (up to 15)") + '</div>' + rowsHtml(popRows, function (k) { return popName[k] || k; }, aLabel, bLabel) +
-        '<p class="note" style="margin-top:14px;">' + T(
-          "Це порівняння профілів моделі (точкові оцінки без бутстрепного довірчого інтервалу, тому результат може трохи відрізнятися від головного екрана). Це не перевірка спорідненості й не аналіз IBD.",
-          "This compares model profiles (point estimates without bootstrap CI, so they can differ slightly from the main view). It is not a relatedness or IBD test.") + '</p>';
+        '<div class="hmKitOverlap"><strong>' + overlap.toLocaleString(document.documentElement.lang, {maximumFractionDigits:1}) + '%</strong><span>' +
+        T("Перекриття регіональних оцінок моделі", "Overlap in regional model estimates") + '</span></div>' +
+        '<section class="hmDiagTableCard"><h4>' + T("Регіони · за величиною різниці", "Regions · by size of difference") + '</h4>' +
+        rowsHtml(regRows, k => window.HelixI18n?.regionName(k, regName[k] || k) || regName[k] || k) + '</section>' +
+        '<details class="hmDiagDetails"><summary>' + T("Деталі за популяціями", "Population details") + '</summary>' +
+        rowsHtml(popRows, k => window.HelixI18n?.popName(k, popName[k] || k) || popName[k] || k) + '</details>' +
+        '<p class="note hmKitMethod">' + T("Смуги використовують спільну шкалу від 0 до 100%. Перекриття — сума менших внесків для кожного регіону. Спорідненість потребує окремої перевірки.", "Bars share a 0–100% scale. Overlap sums the smaller contribution in each region. Relatedness requires a separate test.") + '</p>';
       out.style.display = "block";
-      status.textContent = "";
-    } catch (err) {
-      status.textContent = hx("Помилка: ","Error: ") + (err && err.message ? err.message : err);
-    } finally {
-      try { if (savedOracle) LAST_ORACLE_EVIDENCE = savedOracle; } catch (e) {}
-      window.__helixAnalysisBusy = false;
-    }
   }
 
   function wire() {
     var inp = document.getElementById("hmCmpFile");
     if (inp && !inp.__wired) {
       inp.__wired = true;
+      $("hmCmpChoose").addEventListener("click", () => inp.click());
       inp.addEventListener("change", function () {
         var f = inp.files && inp.files[0];
         if (f) runCompare(f);
@@ -122,6 +152,8 @@
     document.querySelectorAll('.hmNavItem[data-nav="compare"]').forEach(function (b) {
       b.addEventListener("click", refreshKitA);
     });
+    window.addEventListener("helix-report-updated", refreshKitA);
+    new MutationObserver(renderComparison).observe(document.documentElement, {attributes:true, attributeFilter:["lang"]});
     refreshKitA();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", wire);

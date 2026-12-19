@@ -11,6 +11,12 @@
   })();
 
   function showUx(name) {
+    if (name === "lab" || name === "inheritance") {
+      // Both entry points share the live file inputs, selection and chromosome map.
+      var workspace = document.getElementById("inheritanceWorkspace");
+      var host = document.getElementById(name === "lab" ? "hmLabPanel-inheritance" : "uxPanel-inheritance");
+      if (workspace && host && workspace.parentElement !== host) host.appendChild(workspace);
+    }
     document.querySelectorAll(".uxTab").forEach(function (b) {
       b.classList.toggle("active", b.getAttribute("data-ux") === name);
     });
@@ -26,6 +32,7 @@
             || (name === "refpanel" && id === "uxPanel-refpanel")
             || (name === "gcie" && id === "uxPanel-gcie")
             || (name === "harmony" && id === "uxPanel-harmony")
+            || (name === "inheritance" && id === "uxPanel-inheritance")
             || (name === "compare" && id === "uxPanel-compare")
             || (name === "reports" && id === "uxPanel-reports")
             || (name === "settings" && id === "uxPanel-settings")
@@ -36,7 +43,6 @@
     if (name === "lab" && window.__admixReady && !window.__labBooted) {
       window.__labBooted = true;
       // Reference inventory is rendered when its Lab tab opens, after panel initialization.
-      try { if (typeof v8Init === "function") v8Init(); } catch (e) {}
       try { if (typeof v9Init === "function") v9Init(); } catch (e) {}
       try { if (typeof v9cInit === "function") v9cInit(); } catch (e) {}
     }
@@ -54,7 +60,7 @@
     if (window.__admixReady && lab && lab.classList.contains("active")) showUx("lab");
   });
   var navigationFromHistory = false;
-  var hashToNav = { home: "home", results: "results", ethnicity: "ethnicity", matching: "matching", map: "map", worldmap: "map", pca: "pca", snp: "snp", refpanel: "refpanel", gcie: "gcie", harmony: "harmony", compare: "compare", reports: "reports", lab: "lab", settings: "settings" };
+  var hashToNav = { home: "home", results: "results", ethnicity: "ethnicity", matching: "matching", map: "map", worldmap: "map", pca: "pca", snp: "snp", refpanel: "refpanel", gcie: "gcie", harmony: "harmony", inheritance: "inheritance", compare: "compare", reports: "reports", lab: "lab", settings: "settings" };
   window.helixNavigate = function (destination) {
     var navName = hashToNav[String(destination || "").replace(/^#/, "").toLowerCase()];
     var button = navName && document.querySelector('.hmNavItem[data-nav="' + navName + '"]');
@@ -206,14 +212,12 @@
 
   /* right panel buttons → existing action handlers */
   function wireRight() {
-    function clickIf(id, targetId) {
-      var a = document.getElementById(id);
-      var b = document.getElementById(targetId);
-      if (a && b) a.addEventListener("click", function () { b.click(); });
-    }
-    clickIf("hmBtnDownloadReport", "btnDownloadReport");
-    clickIf("hmBtnCopySummary", "btnCopySummary");
-    clickIf("hmBtnPcaPng", "btnPcaPng");
+    var report = document.getElementById("hmBtnDownloadReport");
+    if (report) report.addEventListener("click", function () { window.helixNavigate("reports"); });
+    document.getElementById("hmMatchingOracle")?.addEventListener("click", function () {
+      window.helixNavigate("ethnicity");
+      document.getElementById("tabOracle")?.click();
+    });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", wireRight);
   else wireRight();
@@ -295,6 +299,7 @@
       var matched = window.__lastMatchedCount || (window.__lastMatchedData ? window.__lastMatchedData.length : null);
       var panelN = (typeof REF_PANEL !== "undefined" && REF_PANEL) ? REF_PANEL.length : null;
       var elM = document.getElementById("hmSnpMatched");
+      var elMissing = document.getElementById("hmSnpMissing");
       var elP = document.getElementById("hmSnpPanel");
       var elC = document.getElementById("hmSnpCov");
       var elL = document.getElementById("hmSnpLoci");
@@ -302,6 +307,8 @@
       var fill = document.getElementById("hmSnpCovFill");
       var covPct = (matched != null && panelN) ? (matched / panelN) * 100 : 0;
       if (elM) elM.textContent = matched != null ? Number(matched).toLocaleString() : "—";
+      if (elMissing) elMissing.textContent = matched != null && panelN != null
+        ? Math.max(0, panelN - matched).toLocaleString(document.documentElement.lang) : "—";
       if (elP) elP.textContent = panelN != null ? Number(panelN).toLocaleString() : "—";
       if (elC) elC.textContent = (matched != null && panelN) ? covPct.toFixed(1) + "%" : "—";
       if (fill) fill.style.width = Math.min(100, covPct).toFixed(1) + "%";
@@ -315,8 +322,8 @@
       } catch (e2) {}
       if (elL) elL.textContent = loci != null ? String(loci) : "—";
       if (note) note.textContent = matched != null
-        ? ("Your kit matched " + Number(matched).toLocaleString() + " of " + (panelN != null ? Number(panelN).toLocaleString() : "?") + " panel SNPs (" + covPct.toFixed(1) + "% coverage).")
-        : "Upload a file to see SNP coverage details.";
+        ? hx("Частка маркерів референсної панелі, доступних у зразку.", "Share of reference panel markers present in the sample.")
+        : hx("Завантаж файл, щоб побачити покриття SNP.", "Upload a file to see SNP coverage.");
     } catch (e) {}
   };
   window.__helixFillRefPanel = function () {

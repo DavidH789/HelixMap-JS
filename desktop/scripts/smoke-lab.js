@@ -78,6 +78,24 @@ app.whenReady().then(async () => {
     const pcaWired = !!document.getElementById('labPcaStability').__wired;
     document.getElementById('hmLabTab-benchmarks').click();
     const benchGroups = document.querySelectorAll('.hmBenchGroups > section').length;
+    const populationRuns = [];
+    for (const id of ['v11Real', 'v11AllLoo', 'v11AnchorLoo']) {
+      const button = document.getElementById(id);
+      button.click();
+      const deadline = Date.now() + 60000;
+      while (button.disabled && Date.now() < deadline)
+        await new Promise(resolve => setTimeout(resolve, 100));
+      const rows = Array.from(document.querySelectorAll('#v11Results [data-population-matrix] tbody tr'));
+      const cells = rows.flatMap(row => Array.from(row.querySelectorAll('[data-prediction]')));
+      populationRuns.push({
+        status: document.getElementById('v11Status').textContent,
+        populationCount: rows.length,
+        scored: cells.reduce((sum, cell) => sum + Number(cell.textContent), 0),
+        sourcePredictions: cells.filter(cell => cell.dataset.prediction === cell.closest('tr').dataset.truth)
+          .reduce((sum, cell) => sum + Number(cell.textContent), 0),
+        metrics: document.querySelectorAll('#v11Metrics .v11stat').length
+      });
+    }
     const holdoutRuns = [];
     for (const split of [20, 30, 40]) {
       const button = document.getElementById('v11H' + split);
@@ -112,7 +130,7 @@ app.whenReady().then(async () => {
       error, mainWidth: main.width, rightWidth: right.width, appWidth: app.width,
       filtered, toolbarHeight: toolbar.height, controlsInside: controls.bottom <= toolbar.bottom,
       auditRows, auditFiltered, realMetrics, chartRows, stale, pcaWired, benchGroups, holdoutStatus, holdoutRuns, holdoutCoverage,
-      archiveLink, archiveNavigation, archiveSplits, archiveStatus, pageChanged: !!first && first !== next,
+      archiveLink, archiveNavigation, archiveSplits, archiveStatus, populationRuns, pageChanged: !!first && first !== next,
       simulationAdvanced, navigatedDuringSimulation, simulationCancelled, simulationRestarted,
       tabVisible: !!document.querySelector('#v13FileFix .v13FileWrap') };
   })()`);
@@ -130,5 +148,11 @@ app.whenReady().then(async () => {
   assert.match(result.holdoutCoverage, new RegExp(String(result.holdoutRuns[0].fit + result.holdoutRuns[0].test)));
   assert.deepEqual(result.archiveSplits, [0.2, 0.3, 0.4]);
   assert.equal(result.archiveStatus, 'SNP hold-out complete.');
+  assert.ok(result.populationRuns.every(run => /REAL BENCHMARK COMPLETE|ПЕРЕВІРКУ НА РЕАЛЬНИХ ДАНИХ ЗАВЕРШЕНО/.test(run.status)));
+  assert.deepEqual(result.populationRuns.map(run => run.populationCount), [26, 26, 18]);
+  assert.deepEqual(result.populationRuns.map(run => run.scored), [78, 78, 54]);
+  assert.ok(result.populationRuns[0].sourcePredictions > 0);
+  assert.deepEqual(result.populationRuns.slice(1).map(run => run.sourcePredictions), [0, 0]);
+  assert.deepEqual(result.populationRuns.map(run => run.metrics), [4, 2, 2]);
   app.exit(0);
 }).catch(error => { console.error(error); app.exit(1); });

@@ -51,6 +51,9 @@ jobs:
       - name: Verify JavaScript syntax
         run: node --check main.js
 
+      - name: Run Desktop smoke tests
+        run: npm test
+
       - name: Build Windows installer
         run: npm run dist
 
@@ -86,3 +89,45 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG_NAME: ${{ github.event.release.tag_name }}
         run: gh release upload "$TAG_NAME" release-artifact/*.exe --repo "$GITHUB_REPOSITORY"
+
+  publish-version:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Release HelixMap Desktop v')
+    needs: build-windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out the validated release commit
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Download installer for this commit
+        uses: actions/download-artifact@v4
+        with:
+          name: HelixMap-Desktop-Installer
+          path: release-artifact
+
+      - name: Publish the release with the installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          set -euo pipefail
+          version="$(node -p "require('./desktop/package.json').version")"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          tag="v$version"
+          title="${COMMIT_MESSAGE%%$'\n'*}"
+          [[ "$title" == "Release HelixMap Desktop $tag" ]]
+          notes="desktop/RELEASE_NOTES.md"
+          installer="release-artifact/HelixMap-Desktop-Setup-$version.exe"
+          grep -Fxq "## HelixMap Desktop $tag" "$notes"
+          test -s "$installer"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,assets \
+              --jq '.isDraft == false and any(.assets[]; .name == "HelixMap-Desktop-Setup-'"$version"'.exe")' | grep -Fxq true
+            exit 0
+          fi
+          gh release create "$tag" "$installer" --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "HelixMap Desktop $version" \
+            --notes-file "$notes" --latest --fail-on-no-commits

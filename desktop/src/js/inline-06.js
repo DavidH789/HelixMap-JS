@@ -4960,20 +4960,28 @@ async function processText(text, opts) {
   }
   window.__helixAnalysisBusy = true;
   const myGen = ++window.__helixAnalysisGen;
+  function checkActive() {
+    if (myGen !== window.__helixAnalysisGen) throw new DOMException("Analysis superseded", "AbortError");
+  }
+  function checkpoint() {
+    checkActive();
+    return helixShouldYield() ? new Promise(resolve => setTimeout(resolve, 0)).then(checkActive) : undefined;
+  }
   try {
     statusEl.textContent = (window.HelixI18n && window.HelixI18n.t)
       ? window.HelixI18n.t(opts.fromCache ? "readingCache" : "readingFile")
       : "Читання файлу…";
     await helixYield();
     if (myGen !== window.__helixAnalysisGen) return;
-    const genotypeMap = await parseRawDNA(text);
+    const { genotypeMap, nSnps } = await parseRawDNA(text, checkpoint);
     if (myGen !== window.__helixAnalysisGen) return;
     if (opts.sourceRequest && opts.sourceRequest !== window.__helixSourceRequest) return;
     const shared = opts.sourceRequest ? window.HarmonySharedSource?.setText(text, opts.fileName) : null;
-    window.__helixLastParse = { nSnps: Object.keys(genotypeMap).length, matched: null };
+    window.__helixLastParse = { nSnps: nSnps, matched: null };
     statusEl.textContent = (window.hx ? hx("Розрахунок адмікстури…", "Computing admixture…") : "Computing admixture…");
     await helixYield();
-    const result = await (window.__helixComputeCached ? window.__helixComputeCached(text, genotypeMap) : computeAdmixture(genotypeMap));
+    checkActive();
+    const result = await (window.__helixComputeCached ? window.__helixComputeCached(text, genotypeMap, checkpoint) : computeAdmixture(genotypeMap, checkpoint));
     if (myGen !== window.__helixAnalysisGen) return;
     if (result && window.__helixLastParse) window.__helixLastParse.matched = result.matched;
     if (!result) {
@@ -4989,17 +4997,16 @@ async function processText(text, opts) {
       window.__helixKitA = {
         name: opts.fileName || "Kit A",
         pct: result.pct, regPct: result.regPct,
-        matched: result.matched, nSnps: Object.keys(genotypeMap).length
+        matched: result.matched, nSnps: nSnps
       };
     } catch (eKit) {}
-    await renderResults(result.pct, result.matched, Object.keys(genotypeMap).length, result.matchedData, result.regPct, result, myGen);
+    await renderResults(result.pct, result.matched, nSnps, result.matchedData, result.regPct, result, myGen, checkpoint);
     if (myGen !== window.__helixAnalysisGen) return;
     try {
       if (!opts.fromCache && window.__helixSaveSnapshot) {
-        window.__helixSaveSnapshot({ fileName: opts.fileName, nSnps: Object.keys(genotypeMap).length, matched: result.matched });
+        window.__helixSaveSnapshot({ fileName: opts.fileName, nSnps: nSnps, matched: result.matched });
       }
     } catch (eSnap) {}
-    const nSnps = Object.keys(genotypeMap).length;
     statusEl.textContent = (window.HelixI18n && window.HelixI18n.t)
       ? window.HelixI18n.t("doneSnps", { n: nSnps.toLocaleString() })
       : ("Done. Read " + nSnps.toLocaleString() + " variants from file.");
@@ -5023,8 +5030,8 @@ async function processText(text, opts) {
       }
     }
   } catch (err) {
-    console.error(err);
     if (myGen === window.__helixAnalysisGen) {
+      console.error(err);
       statusEl.textContent = hx("Помилка: ","Error: ") + (err && err.message ? err.message : err);
     }
   } finally {
@@ -5032,58 +5039,54 @@ async function processText(text, opts) {
   }
 }
 
-async function parseRawDNA(text) {
-  // Single-sample VCF uses allele indices. Convert biallelic SNP calls to the
-  // same nucleotide-pair convention used by the raw-table parser.
-  if (window.HarmonySharedSource?.format(text) === 'vcf') {
-    const map = {}, lines = text.split(/\r?\n/);
-    let single = false;
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i].replace(/^\uFEFF/, '');
-      if (line.startsWith('#CHROM\t')) { single = line.split('\t').length === 10; continue; }
-      if (!single || !line || line[0] === '#') continue;
-      const c = line.split('\t');
-      if (c.length !== 10 || !/^rs\d+$/i.test(c[2]) || !/^[ACGT]$/i.test(c[3]) ||
-          !/^[ACGT]$/i.test(c[4]) || (c[6] !== 'PASS' && c[6] !== '.')) continue;
-      const k = c[8].split(':').indexOf('GT'), gt = k < 0 ? '' : (c[9].split(':')[k] || '');
+async function parseRawDNA(text, checkpoint) {
+  const genotypeMap = Object.create(null);
+  const vcf = window.HarmonySharedSource?.format(text) === "vcf";
+  let singleSample = false;
+  let nSnps = 0;
+
+  // Scan the string in place so large kits don't allocate an array of all lines.
+  for (let start = 0, i = 0; start < text.length; i++) {
+    if ((i & 1023) === 0) {
+      const pause = checkpoint ? checkpoint() : helixShouldYield() && helixYield();
+      if (pause) await pause;
+    }
+    const newline = text.indexOf("\n", start);
+    let end = newline < 0 ? text.length : newline;
+    if (newline >= 0 && text[end - 1] === "\r") end--;
+    const line = text.slice(start, end);
+    start = newline < 0 ? text.length : newline + 1;
+    let id, genotype;
+    if (vcf) {
+      const row = line.replace(/^\uFEFF/, "");
+      if (row.startsWith("#CHROM\t")) {
+        singleSample = row.split("\t").length === 10;
+        continue;
+      }
+      if (!singleSample || !row || row[0] === "#") continue;
+      const parts = row.split("\t");
+      if (parts.length !== 10 || !/^rs\d+$/i.test(parts[2]) || !/^[ACGT]$/i.test(parts[3]) ||
+          !/^[ACGT]$/i.test(parts[4]) || (parts[6] !== "PASS" && parts[6] !== ".")) continue;
+      const index = parts[8].split(":").indexOf("GT");
+      const gt = index < 0 ? "" : (parts[9].split(":")[index] || "");
       if (!/^[01][/|][01]$/.test(gt)) continue;
-      const alleles = [c[3].toUpperCase(), c[4].toUpperCase()];
-      map[c[2].toLowerCase()] = alleles[Number(gt[0])] + alleles[Number(gt[2])];
-      if (i % 20000 === 19999) await helixYield();
-    }
-    return map;
-  }
-  // Підтримує 3 поширені формати сирих даних:
-  //  - 23andMe: rsid \t chromosome \t position \t genotype        (4 колонки, генотип одним рядком "AG")
-  //  - AncestryDNA: rsid \t chromosome \t position \t allele1 \t allele2  (5 колонок, алелі окремо)
-  //  - MyHeritage: "RSID","CHROMOSOME","POSITION","RESULT"         (CSV у лапках, як 23andMe)
-  const map = {};
-  const lines = text.split(/\r?\n/);
-  const n = lines.length;
-  for (let i = 0; i < n; i++) {
-    const line = lines[i];
-    if (!line || line[0] === '#') continue;
-    // header rows ("rsid chromosome position ...") трапляються у AncestryDNA/деяких CSV — пропускаємо
-    if (/^"?rsid"?[\s,\t]/i.test(line)) continue;
-
-    const parts = line.split(/\t|,/).map(p => p.trim().replace(/^"|"$/g, ""));
-    if (parts.length < 4) continue;
-    const rsid = parts[0].toUpperCase();
-    if (!rsid.startsWith("RS")) continue;
-
-    let genotype;
-    if (parts.length >= 5 && parts[3].length <= 2 && parts[4].length <= 2) {
-      // AncestryDNA-style: окремі колонки allele1/allele2
-      genotype = (parts[3] + parts[4]).toUpperCase();
+      id = parts[2].toLowerCase();
+      genotype = (parts[gt[0] === "0" ? 3 : 4] + parts[gt[2] === "0" ? 3 : 4]).toUpperCase();
     } else {
-      // 23andMe/MyHeritage-style: один комбінований генотип
-      genotype = parts[3].toUpperCase();
+      // 23andMe/MyHeritage use one genotype column. AncestryDNA uses two.
+      if (!line || line[0] === "#" || /^"?rsid"?[\s,\t]/i.test(line)) continue;
+      const parts = line.split(/\t|,/).map(p => p.trim().replace(/^"|"$/g, ""));
+      if (parts.length < 4) continue;
+      const rsid = parts[0].toUpperCase();
+      if (!rsid.startsWith("RS")) continue;
+      id = rsid.toLowerCase();
+      genotype = (parts.length >= 5 && parts[3].length <= 2 && parts[4].length <= 2
+        ? parts[3] + parts[4] : parts[3]).toUpperCase();
     }
-    map[rsid.toLowerCase()] = genotype;
-    // Yield every ~20k lines so Chrome does not show "Page Unresponsive"
-    if ((i & 20479) === 20479) await helixYield();
+    if (genotypeMap[id] === undefined) nSnps++;
+    genotypeMap[id] = genotype;
   }
-  return map;
+  return { genotypeMap, nSnps };
 }
 
 // ---- NNLS (simplex-constrained non-negative least squares) -------------------------------
@@ -5287,13 +5290,14 @@ function measureResultEvidence(matched, regions, nnls) {
   };
 }
 
-async function renderNNLS(matchedData, regPctArr) {
+async function renderNNLS(matchedData, regPctArr, checkpoint) {
   const box = document.getElementById("nnlsBlock");
   const body = document.getElementById("nnlsBody");
   const note = document.getElementById("nnlsNote");
   if (!box || !body) return null;
   let res = null;
-  try { res = await runNNLS(matchedData, { lambda: (window.HELIX_TUNE && window.HELIX_TUNE.nnlsLambda != null ? window.HELIX_TUNE.nnlsLambda : 0.008) }); } catch (e) { console.warn("NNLS", e); }
+  try { res = await runNNLS(matchedData, { lambda: window.HELIX_TUNE?.nnlsLambda ?? 0.008, checkpoint }); }
+  catch (e) { if (e.name === "AbortError") throw e; console.warn("NNLS", e); }
   if (!res || !res.parts.length) {
     box.style.display = "none";
     return null;
@@ -6082,7 +6086,7 @@ async function runNationDeepDive(code) {
  * No LIT/BLEND/PROXY labels in the mixture. Aggregates to regions/continents via POP_META.
  * Honest stress test: how much of the full-model signal survives without literature proxies.
  */
-async function runRealOnlyEM(matched) {
+async function runRealOnlyEM(matched, checkpoint) {
   if (!matched || !matched.length || typeof REAL_ANCHORS === "undefined") return null;
   const labels = POPULATIONS.filter(p => REAL_ANCHORS.has(p));
   if (labels.length < 3) return null;
@@ -6091,13 +6095,13 @@ async function runRealOnlyEM(matched) {
   const alpha = typeof adaptiveAlpha === "function"
     ? adaptiveAlpha(0.10, effectiveN)
     : 0.10;
-  const freqRows = matched.map(({ snp }) => labels.map(p => {
+  const freqRows = await buildFitRows(matched, ({ snp }) => labels.map(p => {
     const f = snp.freqs[p];
     if (f != null && !isNaN(f)) return f;
     return (typeof SNP_MEANFREQ !== "undefined" && SNP_MEANFREQ[snp.rsid] != null)
       ? SNP_MEANFREQ[snp.rsid] : 0.5;
-  }));
-  const w = await runEMGeneric(matched, labels, freqRows, alpha);
+  }), checkpoint);
+  const w = await runEMGeneric(matched, labels, freqRows, alpha, { checkpoint });
 
   // Full-length pop vector (zeros for non-REAL)
   const popW = new Array(POPULATIONS.length).fill(0);
@@ -6131,7 +6135,7 @@ async function runRealOnlyEM(matched) {
   };
 }
 
-async function computeAdmixture(genotypeMap) {
+async function computeAdmixture(genotypeMap, checkpoint) {
   const matched = [];
   for (const snp of REF_PANEL) {
     const gt = genotypeMap[snp.rsid];
@@ -6148,11 +6152,14 @@ async function computeAdmixture(genotypeMap) {
   // evidence floor inside the hierarchical EM's exotic-noise shrink (see below) —
   // it used to only run afterward, purely for the side-by-side diagnostic panel.
   let real = null;
-  try { real = await runRealOnlyEM(matched); } catch (e) { console.warn("runRealOnlyEM", e); }
+  try { real = await runRealOnlyEM(matched, checkpoint); }
+  catch (e) { if (e.name === "AbortError") throw e; console.warn("runRealOnlyEM", e); }
 
   // Hierarchical EM: спочатку регіони (стабільніше), потім деталізація всередині сильних регіонів.
   // Це зменшує «боротьбу» близьких європейських популяцій і робить Signal Map чеснішим.
-  const hier = await runHierarchicalEM(matched, real);
+  const hier = await runHierarchicalEM(matched, real, { checkpoint });
+  const pause = checkpoint?.();
+  if (pause) await pause;
   try { if (typeof computeDistances === "function") computeDistances(matched); } catch (e) {}
   try {
     if (!window.__HELIX_PANEL_COV || !Object.keys(window.__HELIX_PANEL_COV).length) {
@@ -6259,13 +6266,32 @@ function buildRegionFreqRows(matched) {
   });
 }
 
+async function buildFitRows(matched, makeRow, checkpoint) {
+  if (!checkpoint) return matched.map(makeRow);
+  const rows = new Array(matched.length);
+  for (let i = 0; i < matched.length; i++) {
+    if ((i & 255) === 0) {
+      const pause = checkpoint();
+      if (pause) await pause;
+    }
+    rows[i] = makeRow(matched[i]);
+  }
+  return rows;
+}
+
 async function runEMGeneric(matched, labels, freqRows, alpha, opts) {
   const K = labels.length;
   const EPS = 1e-6;
   const maxIter = (opts && opts.maxIter) || 500;
-  const yieldEvery = (opts && opts.yieldEvery != null) ? opts.yieldEvery : 7;
+  const checkpoint = opts?.checkpoint;
   // Reference quality and informativeness stay fixed within each EM fit.
-  const evidenceWeights = matched.map((marker, s) => {
+  const evidenceWeights = new Array(matched.length);
+  for (let s = 0; s < matched.length; s++) {
+    if ((s & 511) === 0) {
+      const pause = checkpoint ? checkpoint() : helixShouldYield() && helixYield();
+      if (pause) await pause;
+    }
+    const marker = matched[s];
     const freqs = freqRows[s];
     let wt = marker.weight != null ? marker.weight : 1;
     // Quality-aware evidence: mean reference quality of populations in this comparison
@@ -6311,12 +6337,12 @@ async function runEMGeneric(matched, labels, freqRows, alpha, opts) {
         }
       }
     }
-    return wt;
-  });
+    evidenceWeights[s] = wt;
+  }
   let w = labels.map(() => 1 / K);
   let prevLogLik = -Infinity;
   for (let iter = 0; iter < maxIter; iter++) {
-    const pause = opts?.checkpoint?.();
+    const pause = checkpoint ? checkpoint() : helixShouldYield() && helixYield();
     if (pause) await pause;
     const numer = new Array(K).fill(0);
     let logLik = 0;
@@ -6336,7 +6362,6 @@ async function runEMGeneric(matched, labels, freqRows, alpha, opts) {
     w = total > 0 ? numer.map(x => x / total) : labels.map(() => 1 / K);
     if (Math.abs(logLik - prevLogLik) < 1e-8) break;
     prevLogLik = logLik;
-    if (!opts?.checkpoint && yieldEvery > 0 && (iter & yieldEvery) === 0) await helixYield();
   }
   return w;
 }
@@ -6406,7 +6431,7 @@ async function runHierarchicalEM(matched, realFloor, opts) {
   const continentsOnly = !!(opts && opts.continentsOnly);
   const checkpoint = opts?.checkpoint;
   const subEmOpts = checkpoint ? { checkpoint } : null;
-  const emOpts = continentsOnly ? { maxIter: 60, yieldEvery: 0, checkpoint } : subEmOpts;
+  const emOpts = continentsOnly ? { maxIter: 60, checkpoint } : subEmOpts;
   const tuning = opts?.tuning ?? window.HELIX_TUNE;
   // Ефективний розмір вибірки для цього конкретного файлу — визначає, наскільки сильно
   // регуляризувати EM на обох рівнях (континенти і популяції всередині континенту).
@@ -6414,7 +6439,6 @@ async function runHierarchicalEM(matched, realFloor, opts) {
   const fitAlpha = base => adaptiveAlpha(base, effectiveN, undefined, undefined, undefined, tuning?.alphaMult);
   // Генетична відстань по кожній популяції — використовується як заміна "порівну"
   // для fallback-гілок нижче (слабкий континент/регіон, де sub-EM не запускається).
-  const fallbackDists = computeDistances(matched);
 
   // ========== LEVEL 1: CONTINENTS (найстабільніший) ==========
   // Використовуємо ТІЛЬКИ 1000G-популяції з повними частотами для середніх континентів,
@@ -6432,8 +6456,8 @@ async function runHierarchicalEM(matched, realFloor, opts) {
   };
   const CONTS = ["AFR","EUR","MENA","EAS","OCE","SAS","AMR"];
 
-  const contFreqRows = matched.map(({ snp }) =>
-    CONTS.map(c => avgFreq(snp, CONT_POPS[c]))
+  const contFreqRows = await buildFitRows(matched, ({ snp }) =>
+    CONTS.map(c => avgFreq(snp, CONT_POPS[c])), checkpoint
   );
   // === CALIBRATION 2026-08-22 (Етап 1) ===
   // Континентальний ALPHA трохи вищий → менше розмазування шуму по далеких континентах.
@@ -6545,6 +6569,8 @@ async function runHierarchicalEM(matched, realFloor, opts) {
       diag: { contRaw: contW_raw, contFinal: contW.slice(), exoticShrinkPct, jewShiftPct: 0, jewGate: null, evidenceFloorPct }
     };
   }
+
+  const fallbackDists = computeDistances(matched);
 
   // ========== LEVEL 2: REGION-FIRST EM → LEVEL 3: pops всередині регіону ==========
   // Проблема flat EM: CEU/GBR/FIN мають повні 1000G на ~1000 SNP, POL/UKR лише ~70 APPROX →
@@ -6757,16 +6783,14 @@ async function runHierarchicalEM(matched, realFloor, opts) {
                        : 0.07;
     const regAlpha = fitAlpha(regBaseAlpha);
 
-    const regFreqRows = matched.map(({ snp }) =>
-      contRegs.map(reg => {
-        const rp = regionAggregationPops(reg);
-        const qMean = reg === "E_EUR"
-          ? qualityWeightedMeanFreq(snp, rp)
-          : qualityWeightedMeanFreq(snp, rp);
+    const regionPopulations = contRegs.map(regionAggregationPops);
+    const regFreqRows = await buildFitRows(matched, ({ snp }) =>
+      regionPopulations.map(pops => {
+        const qMean = qualityWeightedMeanFreq(snp, pops);
         return qMean != null && !isNaN(qMean)
           ? qMean
           : (SNP_MEANFREQ[snp.rsid] ?? 0.5);
-      })
+      }), checkpoint
     );
     let regWeights = await runEMGeneric(matched, contRegs, regFreqRows, regAlpha, subEmOpts);
     regWeights = regWeights.map(w => w * contWeight);
@@ -6776,7 +6800,7 @@ async function runHierarchicalEM(matched, realFloor, opts) {
     // residual лишався. Flat residual повертає його без домінування NW_EUR.
     if (cont === "EUR" && contPops.length > 3) {
       const flatAlpha = fitAlpha(0.09);
-      const flatRows = matched.map(({ snp }) => contPops.map(p => popFreq(snp, p)));
+      const flatRows = await buildFitRows(matched, ({ snp }) => contPops.map(p => popFreq(snp, p)), checkpoint);
       const flatW = await runEMGeneric(matched, contPops, flatRows, flatAlpha, subEmOpts);
       // aggregate flat → regions
       const flatReg = contRegs.map(reg => {
@@ -6844,7 +6868,7 @@ async function runHierarchicalEM(matched, realFloor, opts) {
                          : cont === "MENA" ? 0.11
                          : 0.12;
       const popAlpha = fitAlpha(popBaseAlpha);
-      const popFreqRows = matched.map(({ snp }) => regPopsAll.map(p => popFreq(snp, p)));
+      const popFreqRows = await buildFitRows(matched, ({ snp }) => regPopsAll.map(p => popFreq(snp, p)), checkpoint);
       const subW0 = await runEMGeneric(matched, regPopsAll, popFreqRows, popAlpha, subEmOpts);
 
       // Evidence-gated pruning: keep populations that the genotype actually supports.
@@ -6946,14 +6970,14 @@ function logLikUnderWeights(matched, labels, weights, freqFn) {
   return ll;
 }
 
-async function runFlatPopEM(matched) {
+async function runFlatPopEM(matched, checkpoint) {
   const labels = POPULATIONS.slice();
   const alpha = adaptiveAlpha(0.12, matched.reduce((s, m) => s + (m.weight || 1), 0));
-  const rows = matched.map(({ snp }) => labels.map(p => {
+  const rows = await buildFitRows(matched, ({ snp }) => labels.map(p => {
     const f = snp.freqs[p];
     return (f != null && !isNaN(f)) ? f : (SNP_MEANFREQ[snp.rsid] ?? 0.5);
-  }));
-  const w = await runEMGeneric(matched, labels, rows, alpha);
+  }), checkpoint);
+  const w = await runEMGeneric(matched, labels, rows, alpha, { checkpoint });
   // aggregate to regions
   const regW = new Array(REGIONS.length).fill(0);
   labels.forEach((p, i) => {
@@ -7148,7 +7172,7 @@ function percentileFromSorted(sortedVals, p) {
 }
 
 // Блочний bootstrap для індивідуальних популяцій (для повного розкладу / Oracle)
-async function bootstrapPops(matched, iters = 18) {
+async function bootstrapPops(matched, iters = 18, checkpoint) {
   const blocks = {};
   for (const m of matched) {
     if (!blocks[m.locus]) blocks[m.locus] = [];
@@ -7164,11 +7188,13 @@ async function bootstrapPops(matched, iters = 18) {
       const loc = locusKeys[Math.floor(Math.random() * L)];
       resample.push(...blocks[loc]);
     }
-    const hier = await runHierarchicalEM(resample);
+    const hier = await runHierarchicalEM(resample, null, { checkpoint });
     // DIAG (2026-09-06): раніше UI показував лише статичний текст "Оцінка довірчих
     // інтервалів…" без жодного числа — при повільному файлі це виглядає як зависання,
     // хоча цикл насправді просувається. Тепер видно (it/iters), і yield — на КОЖНІй
     // ітерації (було раз на дві), щоб браузер встигав перемалювати текст, а не лише JS-стан.
+    const pause = checkpoint?.();
+    if (pause) await pause;
     if (typeof statusEl !== 'undefined' && statusEl) {
       statusEl.textContent = (window.hx
         ? hx(`Оцінка довірчих інтервалів… (популяції ${it + 1}/${iters})`, `Estimating confidence intervals… (populations ${it + 1}/${iters})`)
@@ -7191,7 +7217,7 @@ async function bootstrapPops(matched, iters = 18) {
 }
 
 // Bootstrap for regions (main Signal Map level)
-async function bootstrapRegions(matched, iters = 18) {
+async function bootstrapRegions(matched, iters = 18, checkpoint) {
   const blocks = {};
   for (const m of matched) {
     if (!blocks[m.locus]) blocks[m.locus] = [];
@@ -7207,7 +7233,9 @@ async function bootstrapRegions(matched, iters = 18) {
       const loc = locusKeys[Math.floor(Math.random() * L)];
       resample.push(...blocks[loc]);
     }
-    const hier = await runHierarchicalEM(resample);
+    const hier = await runHierarchicalEM(resample, null, { checkpoint });
+    const pause = checkpoint?.();
+    if (pause) await pause;
     if (typeof statusEl !== 'undefined' && statusEl) {
       statusEl.textContent = (window.hx
         ? hx(`Оцінка довірчих інтервалів… (регіони ${it + 1}/${iters})`, `Estimating confidence intervals… (regions ${it + 1}/${iters})`)
@@ -7229,7 +7257,7 @@ async function bootstrapRegions(matched, iters = 18) {
   return result;
 }
 
-async function bootstrapContinents(matched, iters = 18) {
+async function bootstrapContinents(matched, iters = 18, checkpoint) {
   const conts = ["AFR", "EUR", "MENA", "EAS", "OCE", "SAS", "AMR"];
   const samples = conts.map(() => []);
 
@@ -7251,7 +7279,9 @@ async function bootstrapContinents(matched, iters = 18) {
       const loc = locusKeys[Math.floor(Math.random() * L)];
       resample.push(...blocks[loc]);
     }
-    const hier = await runHierarchicalEM(resample, null, { continentsOnly: true });
+    const hier = await runHierarchicalEM(resample, null, { continentsOnly: true, checkpoint });
+    const pause = checkpoint?.();
+    if (pause) await pause;
     if (typeof statusEl !== 'undefined' && statusEl) {
       statusEl.textContent = (window.hx
         ? hx(`Оцінка довірчих інтервалів… (континенти ${it + 1}/${iters})`, `Estimating confidence intervals… (continents ${it + 1}/${iters})`)
@@ -7373,7 +7403,7 @@ function renderContinentMap(boot, conts) {
 })();
 
 
-async function renderContinents(matched, fullResult) {
+async function renderContinents(matched, fullResult, checkpoint) {
   const el = document.getElementById("contBars");
   function paint(boot, withCi) {
     const conts = Object.keys(boot).filter(c => boot[c].mean > 0.3)
@@ -7432,7 +7462,9 @@ async function renderContinents(matched, fullResult) {
   }
   // IMPORTANT: bootstrap result is CI-only. Keep the deterministic point estimate
   // as the source of the displayed % and map.
-  const boot = await bootstrapContinents(matched, iters);
+  const boot = await bootstrapContinents(matched, iters, checkpoint);
+  const pause = checkpoint?.();
+  if (pause) await pause;
   const ciConts = point ? Object.keys(point).filter(c => point[c].mean > 0.3)
     .sort((a,b) => point[b].mean - point[a].mean) : Object.keys(boot);
   if (point) {
@@ -7652,7 +7684,7 @@ function pcaUserNearest(pca) {
  * After DNA upload: hold-out SNPs present in the kit, recompute PCA, Procrustes refs,
  * measure YOU displacement + nearest-pop stability. Lightweight (5 reps × 2 fracs).
  */
-function computeUserPcaStability(matchedData, basePca) {
+async function computeUserPcaStability(matchedData, basePca, checkpoint) {
   if (!matchedData || matchedData.length < 12 || !basePca) return null;
   const fracs = [0.20, 0.30];
   const nReps = 5;
@@ -7666,6 +7698,7 @@ function computeUserPcaStability(matchedData, basePca) {
   for (const frac of fracs) {
     const runs = [];
     for (let rep = 0; rep < nReps; rep++) {
+      await checkpoint();
       // shuffle matched indices
       const idx = matchedData.map((_, i) => i);
       let s = (0xC0DE + rep * 31 + Math.round(frac * 100)) >>> 0;
@@ -7739,13 +7772,14 @@ function computeUserPcaStability(matchedData, basePca) {
  *  - leave top-5 / top-10 AIT SNPs (by Rosenberg In)
  *  - leave each chromosome group with ≥2 matched SNPs (proxy leave-chromosome)
  */
-function computeUserStructuredLeaveout(matchedData, basePca) {
+async function computeUserStructuredLeaveout(matchedData, basePca, checkpoint) {
   if (!matchedData || matchedData.length < 12 || !basePca || !basePca.user) return null;
   const baseNN = pcaUserNearest(basePca);
   const baseTop1 = baseNN[0] ? baseNN[0].code : null;
   const baseTop3 = new Set(baseNN.slice(0, 3).map(x => x.code));
 
-  function evalSubset(subset, label, dropped) {
+  async function evalSubset(subset, label, dropped) {
+    await checkpoint();
     if (!subset || subset.length < 8) {
       return { label, dropped, ok: false, reason: "too few SNPs left (" + (subset ? subset.length : 0) + ")" };
     }
@@ -7777,12 +7811,12 @@ function computeUserStructuredLeaveout(matchedData, basePca) {
   // Leave pigment loci
   {
     const sub = matchedData.filter(m => !isPigmentRsid(m.snp.rsid));
-    rows.push(evalSubset(sub, "Leave pigment loci", matchedData.length - sub.length));
+    rows.push(await evalSubset(sub, "Leave pigment loci", matchedData.length - sub.length));
   }
   // Leave LCT
   {
     const sub = matchedData.filter(m => !isLctRsid(m.snp.rsid));
-    rows.push(evalSubset(sub, "Leave LCT/MCM6", matchedData.length - sub.length));
+    rows.push(await evalSubset(sub, "Leave LCT/MCM6", matchedData.length - sub.length));
   }
   // Leave top-K AIT
   const ranked = matchedData.map(m => ({
@@ -7796,7 +7830,7 @@ function computeUserStructuredLeaveout(matchedData, basePca) {
     if (ranked.length <= k + 8) continue;
     const dropSet = new Set(ranked.slice(0, k).map(x => x.m.snp.rsid));
     const sub = matchedData.filter(m => !dropSet.has(m.snp.rsid));
-    rows.push(evalSubset(sub, "Leave top-" + k + " AIT", k));
+    rows.push(await evalSubset(sub, "Leave top-" + k + " AIT", k));
   }
 
   // Leave-chromosome proxy via LOCUS_CHR
@@ -7812,13 +7846,13 @@ function computeUserStructuredLeaveout(matchedData, basePca) {
   for (const c of chrKeys) {
     const dropSet = new Set(byChr[c].map(m => m.snp.rsid));
     const sub = matchedData.filter(m => !dropSet.has(m.snp.rsid));
-    rows.push(evalSubset(sub, "Leave chr" + c + " (" + byChr[c].length + " SNP)", byChr[c].length));
+    rows.push(await evalSubset(sub, "Leave chr" + c + " (" + byChr[c].length + " SNP)", byChr[c].length));
   }
   if (byChr.other && byChr.other.length >= 8) {
     const dropSet = new Set(byChr.other.map(m => m.snp.rsid));
     const sub = matchedData.filter(m => !dropSet.has(m.snp.rsid));
     if (sub.length >= 8) {
-      rows.push(evalSubset(sub, "Leave unmapped/other (" + byChr.other.length + " SNP)", byChr.other.length));
+      rows.push(await evalSubset(sub, "Leave unmapped/other (" + byChr.other.length + " SNP)", byChr.other.length));
     }
   }
 
@@ -7835,13 +7869,36 @@ function renderUserPcaStability(matchedData, basePca) {
   const panel = document.getElementById("pcaUserStability");
   const body = document.getElementById("pcaUserStabilityBody");
   if (!panel || !body) return;
-  body.innerHTML = '<span style="color:#9a9aa5;">Computing hold-out + structured leave-out…</span>';
   panel.style.display = "block";
+  const run = document.createElement("button");
+  run.type = "button";
+  run.className = "auditBtn";
+  run.dataset.i18n = "pcaRunUserStability";
+  run.textContent = hx("Перевірити стабільність", "Run stability check");
+  run.disabled = matchedData.length < 12;
+  const status = document.createElement("p");
+  status.className = "note";
+  status.setAttribute("role", "status");
+  if (run.disabled) status.textContent = hx("Потрібно щонайменше 12 зіставлених SNP.", "At least 12 matched SNPs are needed.");
+  body.replaceChildren(run, status);
 
-  setTimeout(() => {
+  run.addEventListener("click", async () => {
+    if (window.__helixAnalysisBusy) {
+      status.textContent = hx("Спочатку дочекайся завершення імпорту.", "Wait for the current import to complete.");
+      return;
+    }
+    const generation = window.__helixAnalysisGen;
+    const current = () => generation === window.__helixAnalysisGen && run.isConnected;
+    async function checkpoint() {
+      await helixYield();
+      if (!current()) throw new DOMException("Stability check superseded", "AbortError");
+    }
+    run.disabled = true;
+    status.textContent = hx("Перевірка стабільності PCA…", "Checking PCA stability…");
     try {
-      const st = computeUserPcaStability(matchedData, basePca);
-      const leave = computeUserStructuredLeaveout(matchedData, basePca);
+      const st = await computeUserPcaStability(matchedData, basePca, checkpoint);
+      const leave = await computeUserStructuredLeaveout(matchedData, basePca, checkpoint);
+      if (!current()) return;
       window.__lastPcaUserStability = st;
       window.__lastPcaUserLeaveout = leave;
       if (!st) {
@@ -7920,10 +7977,18 @@ function renderUserPcaStability(matchedData, basePca) {
 ):"Зсув твоєї точки — нормалізована зміна положення на PC1–PC2 після вирівнювання (відносно середнього розкиду референсів). Перевірка окремими блоками важливіша за випадкове вилучення SNP: вона показує залежність від пігментації, LCT і найважливіших ділянок AIT. Повний набір перевірок — у вкладці «Лабораторія»."}
         </p>`;
     } catch (err) {
+      if (!current()) {
+        if (run.isConnected) {
+          status.textContent = "";
+          run.disabled = false;
+        }
+        return;
+      }
       console.warn("pca user stability", err);
-      body.innerHTML = '<span class="pcaStabBad">Stability error: ' + (err && err.message ? err.message : err) + '</span>';
+      status.textContent = hx("Перевірка не вдалася. Спробуй ще раз.", "Stability check failed. Try again.");
+      run.disabled = false;
     }
-  }, 40);
+  });
 }
 
 function renderPCA(matchedData) {
@@ -10467,7 +10532,7 @@ function fillOverviewEthnicity(enriched) {
 
 // Африканські «чисті» референси (без ASW/ACB) для affinity-розбивки
 const AFR_SOURCE_POPS = ["YRI","ESN","GWD","MSL","LWK","ETH","SOM","BIA","MBT","ZUL","XHO","SOT","TSW","TSO","VEN","SWZ","NDE","SAN"];
-function renderAfrAffinity(matchedData, contPct) {
+function renderAfrAffinity(dists, contPct) {
   const box = document.getElementById("afrAffinity");
   const body = document.getElementById("afrAffinityBody");
   if (!box || !body) return;
@@ -10476,7 +10541,6 @@ function renderAfrAffinity(matchedData, contPct) {
     box.style.display = "none";
     return;
   }
-  const dists = computeDistances(matchedData);
   const ranked = AFR_SOURCE_POPS
     .filter(c => dists[c] != null)
     .map(c => {
@@ -10804,7 +10868,7 @@ function renderCorrectionDiag(fullResult) {
     <p>${hx("Різниця показує скориговану оцінку мінус початкову. Картки показують зменшення слабких сигналів, перенесення між регіонами та поправку за оцінкою REAL-only.", "The difference is the corrected estimate minus the raw estimate. The cards show weak-signal reduction, regional redistribution, and an adjustment informed by the REAL-only fit.")}</p></details>`;
 }
 
-async function renderResults(pctArr, matchedCount, totalSnps, matchedData, regPctArr, fullResult, generation) {
+async function renderResults(pctArr, matchedCount, totalSnps, matchedData, regPctArr, fullResult, generation, checkpoint) {
   document.getElementById("resultsCard").style.display = "block"; if (window.__scrollToResults) window.__scrollToResults();
   document.getElementById("popCard").style.display = "block";
 
@@ -10860,26 +10924,29 @@ async function renderResults(pctArr, matchedCount, totalSnps, matchedData, regPc
   const mapEvidence = LAST_ORACLE_EVIDENCE;
   try { renderRealVsFull(fullResult || null); } catch (e) { console.warn("renderRealVsFull", e); }
   try { renderCorrectionDiag(fullResult || null); } catch (e) { console.warn("renderCorrectionDiag", e); }
+  await new Promise(resolve => setTimeout(resolve, 0));
+  if (generation != null && generation !== window.__helixAnalysisGen) return;
   try { renderPCA(matchedData); } catch (e) { console.warn("renderPCA", e); }
   await helixYield();
 
   // Continents point estimates + light CI
   if (statusEl) statusEl.textContent = (window.hx ? hx("Оцінка довірчих інтервалів…", "Estimating confidence intervals…") : "Estimating confidence intervals…");
-  await renderContinents(matchedData, fullResult);
+  await renderContinents(matchedData, fullResult, checkpoint);
   await helixYield();
+  if (generation != null && generation !== window.__helixAnalysisGen) return;
   const _ciIters = (typeof helixCiIters === "function") ? helixCiIters() : 5;
   if (typeof helixWantPopRegBoot === "function" && helixWantPopRegBoot()) {
     if (statusEl) statusEl.textContent = (window.hx ? hx("Оцінка CI… (популяції)", "Estimating CI… (populations)") : "Оцінка CI… (популяції)");
-    popBoot = await bootstrapPops(matchedData, _ciIters);
+    popBoot = await bootstrapPops(matchedData, _ciIters, checkpoint);
     await helixYield();
     if (statusEl) statusEl.textContent = (window.hx ? hx("Оцінка CI… (регіони)", "Estimating CI… (regions)") : "Оцінка CI… (регіони)");
-    regBoot = await bootstrapRegions(matchedData, _ciIters);
+    regBoot = await bootstrapRegions(matchedData, _ciIters, checkpoint);
   }
 
   // Model B: flat population EM (competition with hierarchical Model A)
   let modelComp = null;
   try {
-    const flat = await runFlatPopEM(matchedData);
+    const flat = await runFlatPopEM(matchedData, checkpoint);
     const hierPopW = POPULATIONS.map(p => {
       const row = pctArr.find(x => x.pop === p);
       return row ? row.pct / 100 : 0;
@@ -10893,7 +10960,8 @@ async function renderResults(pctArr, matchedCount, totalSnps, matchedData, regPc
       flat,
       matchedData
     );
-  } catch (e) { console.warn("model competition failed", e); }
+  } catch (e) { if (e.name === "AbortError") throw e; console.warn("model competition failed", e); }
+  if (generation != null && generation !== window.__helixAnalysisGen) return;
 
   // ---- Region-level enriched (primary Signal Map) ----
   const regEnriched = (regPctArr || []).map(x => {
@@ -10969,11 +11037,13 @@ async function renderResults(pctArr, matchedCount, totalSnps, matchedData, regPc
   const afrRegPct = (regEnriched || [])
     .filter(r => ["WAFR","EAFR","CAFR","SAFR","AAFR"].includes(r.region))
     .reduce((s, r) => s + r.pct, 0);
-  renderAfrAffinity(matchedData, { AFR: afrRegPct });
+  renderAfrAffinity(dists, { AFR: afrRegPct });
 
   // ---- NNLS cross-check (after EM so we can score agreement) ----
   let nnlsRes = null;
-  try { nnlsRes = await renderNNLS(matchedData, regPctArr); } catch (e) { console.warn("renderNNLS", e); }
+  try { nnlsRes = await renderNNLS(matchedData, regPctArr, checkpoint); }
+  catch (e) { if (e.name === "AbortError") throw e; console.warn("renderNNLS", e); }
+  if (generation != null && generation !== window.__helixAnalysisGen) return;
 
   // ---- Signal Map (ADMIXTURE view) — hierarchical ----
   const mapEl = document.getElementById("signalMap");
@@ -13262,7 +13332,7 @@ window.helixAnalyzeComparisonKit = async function (text) {
   const savedEvidence = LAST_ORACLE_EVIDENCE;
   const generation = window.__helixAnalysisGen;
   try {
-    return await computeAdmixture(await parseRawDNA(text));
+    return await computeAdmixture((await parseRawDNA(text)).genotypeMap);
   } finally {
     if (generation === window.__helixAnalysisGen) LAST_ORACLE_EVIDENCE = savedEvidence;
   }

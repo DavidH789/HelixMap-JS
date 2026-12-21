@@ -37,7 +37,7 @@ function checkSearch() {
   return { ukrainianShortcut, emptyIgnored, dismissed, settings, chronos };
 }
 
-function checkBrandThemes() {
+async function checkBrandThemes() {
   const logo = document.getElementById('logoMark');
   const geometry = () => [...logo.querySelectorAll('path')].map(path => path.getAttribute('d')).join('|');
   const readTheme = () => ({
@@ -46,14 +46,17 @@ function checkBrandThemes() {
     geometry: geometry(),
     width: logo.querySelector('svg').getBoundingClientRect().width
   });
-  const select = color => document.querySelector('#themeToggle [data-theme="' + color + '"]').click();
+  const select = async color => {
+    document.querySelector('#themeToggle [data-theme="' + color + '"]').click();
+    await new Promise(resolve => setTimeout(resolve, 350));
+  };
   const originalTheme = document.documentElement.classList.contains('helix-light') ? 'light' : 'dark';
   try {
-    select('light');
+    await select('light');
     const light = readTheme();
-    select('dark');
+    await select('dark');
     const dark = readTheme();
-    select('light');
+    await select('light');
     const returned = readTheme();
     return {
       visible: light.width > 0 && dark.width === light.width,
@@ -62,7 +65,7 @@ function checkBrandThemes() {
       roundTrip: JSON.stringify(returned) === JSON.stringify(light)
     };
   } finally {
-    select(originalTheme);
+    await select(originalTheme);
   }
 }
 

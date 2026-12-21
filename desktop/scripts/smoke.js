@@ -37,6 +37,35 @@ function checkSearch() {
   return { ukrainianShortcut, emptyIgnored, dismissed, settings, chronos };
 }
 
+function checkBrandThemes() {
+  const logo = document.getElementById('logoMark');
+  const geometry = () => [...logo.querySelectorAll('path')].map(path => path.getAttribute('d')).join('|');
+  const readTheme = () => ({
+    logoColor: getComputedStyle(logo).backgroundColor,
+    inkColor: getComputedStyle(logo.querySelector('stop')).stopColor,
+    geometry: geometry(),
+    width: logo.querySelector('svg').getBoundingClientRect().width
+  });
+  const select = color => document.querySelector('#themeToggle [data-theme="' + color + '"]').click();
+  const originalTheme = document.documentElement.classList.contains('helix-light') ? 'light' : 'dark';
+  try {
+    select('light');
+    const light = readTheme();
+    select('dark');
+    const dark = readTheme();
+    select('light');
+    const returned = readTheme();
+    return {
+      visible: light.width > 0 && dark.width === light.width,
+      sameShape: Boolean(light.geometry) && dark.geometry === light.geometry,
+      distinctPalettes: light.logoColor !== dark.logoColor && light.inkColor !== dark.inkColor,
+      roundTrip: JSON.stringify(returned) === JSON.stringify(light)
+    };
+  } finally {
+    select(originalTheme);
+  }
+}
+
 async function checkInheritance() {
   const $ = id => document.getElementById('inheritance' + id);
   const waitFor = async predicate => {
@@ -186,11 +215,12 @@ app.whenReady().then(async () => {
     if (details.level === 'error') errors.push(details.message);
   });
   await win.loadFile(path.resolve(__dirname, '../src/index.html'));
+  const brandChecks = await win.webContents.executeJavaScript('(' + checkBrandThemes.toString() + ')()');
   const searchChecks = await win.webContents.executeJavaScript('(' + checkSearch.toString() + ')()');
   const inheritanceChecks = await win.webContents.executeJavaScript('(' + checkInheritance.toString() + ')()');
-  console.log({ searchChecks, inheritanceChecks, errors });
+  console.log({ brandChecks, searchChecks, inheritanceChecks, errors });
   assert.deepEqual(errors, []);
-  assert.ok([...Object.values(searchChecks), ...Object.values(inheritanceChecks)].every(Boolean));
+  assert.ok([...Object.values(brandChecks), ...Object.values(searchChecks), ...Object.values(inheritanceChecks)].every(Boolean));
   app.exit(0);
 }).catch(error => {
   console.error(error);

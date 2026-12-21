@@ -1,6 +1,6 @@
 {
   "name": "helixmap-desktop",
-  "version": "2.6.1",
+  "version": "2.6.2",
   "description": "HelixMap-JS desktop application for Windows",
   "main": "main.js",
   "author": "HelixMap-JS contributors",

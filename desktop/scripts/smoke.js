@@ -40,12 +40,17 @@ function checkSearch() {
 async function checkBrandThemes() {
   const logo = document.getElementById('logoMark');
   const geometry = () => [...logo.querySelectorAll('path')].map(path => path.getAttribute('d')).join('|');
-  const readTheme = () => ({
-    logoColor: getComputedStyle(logo).backgroundColor,
-    inkColor: getComputedStyle(logo.querySelector('stop')).stopColor,
-    geometry: geometry(),
-    width: logo.querySelector('svg').getBoundingClientRect().width
-  });
+  const readTheme = () => {
+    const palette = getComputedStyle(logo);
+    return {
+      activeTheme: document.documentElement.classList.contains('helix-light') ? 'light' : 'dark',
+      background: palette.getPropertyValue('--logo-background').trim(),
+      inkStart: palette.getPropertyValue('--logo-ink-start').trim(),
+      inkEnd: palette.getPropertyValue('--logo-ink-end').trim(),
+      geometry: geometry(),
+      width: logo.querySelector('svg').getBoundingClientRect().width
+    };
+  };
   const select = async color => {
     document.querySelector('#themeToggle [data-theme="' + color + '"]').click();
     await new Promise(resolve => setTimeout(resolve, 350));
@@ -61,7 +66,10 @@ async function checkBrandThemes() {
     return {
       visible: light.width > 0 && dark.width === light.width,
       sameShape: Boolean(light.geometry) && dark.geometry === light.geometry,
-      distinctPalettes: light.logoColor !== dark.logoColor && light.inkColor !== dark.inkColor,
+      switchesTheme: light.activeTheme === 'light' && dark.activeTheme === 'dark',
+      distinctPalettes: Boolean(light.background && dark.background && light.inkStart && dark.inkStart &&
+        light.inkEnd && dark.inkEnd) && light.background !== dark.background &&
+        light.inkStart !== dark.inkStart && light.inkEnd !== dark.inkEnd,
       roundTrip: JSON.stringify(returned) === JSON.stringify(light)
     };
   } finally {

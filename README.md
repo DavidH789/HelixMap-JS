@@ -16,6 +16,22 @@ HelixMap-JS is a research and visualization workspace for population-genetic sig
 
 [Download the installer](https://github.com/DavidH789/HelixMap-JS/releases/download/v2.6.0/HelixMap-Desktop-Setup-2.6.0.exe) · [All releases](https://github.com/DavidH789/HelixMap-JS/releases) · [Desktop build guide](desktop/README.md)
 
+## Desktop screenshots
+
+The PCA and DNA Inheritance previews use synthetic examples. Click any image to open it at full size.
+
+| HARMONY research | DNA Inheritance |
+| --- | --- |
+| [![HARMONY research workspace](docs/images/helixmap-harmony.jpg)](docs/images/helixmap-harmony.jpg) | [![DNA Inheritance workspace with a synthetic chromosome example](docs/images/helixmap-dna-inheritance.jpg)](docs/images/helixmap-dna-inheritance.jpg) |
+
+| PCA analysis | CHRONOS |
+| --- | --- |
+| [![PCA plot with a synthetic sample](docs/images/helixmap-pca.jpg)](docs/images/helixmap-pca.jpg) | [![CHRONOS simulator settings](docs/images/helixmap-chronos.jpg)](docs/images/helixmap-chronos.jpg) |
+
+| Geographic reference coverage | Reference Panel |
+| --- | --- |
+| [![Geographic reference coverage in GCIE](docs/images/helixmap-community-map.jpg)](docs/images/helixmap-community-map.jpg) | [![Reference Panel browser](docs/images/helixmap-reference-panel.jpg)](docs/images/helixmap-reference-panel.jpg) |
+
 ## Research workspaces
 
 - **Hierarchical models and PCA lab** explore population signals, model comparisons, reference quality and stability diagnostics.

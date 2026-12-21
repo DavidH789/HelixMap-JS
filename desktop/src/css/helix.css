@@ -832,32 +832,25 @@ html.helix-lite [data-tab="lab"] {
   }
   .helixBrand{ display:flex; align-items:center; gap:12px; }
   .logoMark{
-    width:44px; height:44px; border-radius:14px; flex-shrink:0;
-    background: rgba(255,255,255,0.06);
-    border: 1px solid rgba(255,255,255,0.12);
-    display:flex; align-items:center; justify-content:center;
-    box-shadow: none;
-    position:relative;
-    overflow:hidden;
+    --logo-background: #2b2850;
+    --logo-border: #665ca2;
+    --logo-ink-start: #bdb4ff;
+    --logo-ink-end: #70e6e0;
+    width:44px; height:44px; flex-shrink:0;
+    display:grid; place-items:center;
+    background:var(--logo-background);
+    border-radius:50%;
+    box-shadow:inset 0 0 0 1px var(--logo-border);
   }
-  .logoMark svg{
-    width:26px; height:26px;
-    display:block;
-  }
-  /* Monochrome DNA — follows theme ink, no rainbow */
-  .logoMark .helixStrandA,
-  .logoMark .helixStrandB{ stroke: #c8cad8; stroke-opacity: 1; }
-  .logoMark .helixRung{ stroke: #9a9db2; stroke-opacity: 0.9; }
-  .logoMark .helixDot{ fill: #c8cad8; }
+  .logoMark .helixBrandLogo{ display:block; width:76%; height:76%; }
+  .helixBrandStart{ stop-color:var(--logo-ink-start); }
+  .helixBrandEnd{ stop-color:var(--logo-ink-end); }
   html.helix-light .logoMark{
-    background: #f0eef8;
-    border: 1px solid rgba(90,70,200,0.14);
-    box-shadow: none;
+    --logo-background: #ede9ff;
+    --logo-border: #cfc5f6;
+    --logo-ink-start: #5741c7;
+    --logo-ink-end: #117084;
   }
-  html.helix-light .logoMark .helixStrandA,
-  html.helix-light .logoMark .helixStrandB{ stroke: #4a4d66; stroke-opacity: 1; }
-  html.helix-light .logoMark .helixRung{ stroke: #6b6a85; stroke-opacity: 0.95; }
-  html.helix-light .logoMark .helixDot{ fill: #4a4d66; }
   html.helix-light .hmNavBrand .tagline{ color: #6b6a85; }
   html.helix-light .hmNavBrand .helixBrandName{
     background: none !important;
@@ -1050,8 +1043,7 @@ html.helix-lite [data-tab="lab"] {
 
   @media (max-width:720px){
     .helixHeader{ gap:10px; }
-    .logoMark{ width:38px; height:38px; border-radius:12px; }
-    .logoMark svg{ width:24px; height:24px; }
+    .logoMark{ width:38px; height:38px; }
     .helixTitle h1{ font-size:1.25rem !important; }
   }
 
@@ -1187,10 +1179,6 @@ html.helix-lite [data-tab="lab"] {
     .closestScore{ font-size:0.7rem; }
   }
 
-
-  /* HelixMap-JS brand mark: official atom logo, checkerboard outside the round mark removed */
-  .logoMark{ padding:0 !important; background:transparent !important; border:0 !important; overflow:hidden; border-radius:50% !important; }
-  .logoMark .helixBrandLogo{ display:block; width:100%; height:100%; object-fit:contain; border-radius:50%; }
 
   /* PCA is a scientific plot, so its canvas and labels must follow the selected theme. */
   #pcaSvg{ color:var(--ink); }
@@ -1366,8 +1354,7 @@ html.helix-lite [data-tab="lab"] {
     margin-bottom: 8px;
     border-bottom: 1px solid var(--line-soft);
   }
-  .hmNavBrand .logoMark{ width: 40px; height: 40px; border-radius: 12px; }
-  .hmNavBrand .logoMark svg{ width: 24px; height: 24px; }
+  .hmNavBrand .logoMark{ width: 40px; height: 40px; }
   .hmNavBrand .helixBrandName{
     margin: 0 !important;
     font-size: 1.15rem !important;

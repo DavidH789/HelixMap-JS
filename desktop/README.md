@@ -8,6 +8,11 @@ Download the Windows x64 installer from [GitHub Releases](https://github.com/Dav
 
 ## Changes
 
+### 2.6.2
+
+- Added a theme-aware palette for the Desktop DNA logo and a regression check for theme switching.
+- Refreshed the [Desktop screenshot gallery](../README.md#desktop-screenshots).
+
 ### 2.6.1
 
 - Improved responsiveness and cancellation during DNA file parsing and analysis, including when cached results are available.

@@ -37,6 +37,46 @@ function checkSearch() {
   return { ukrainianShortcut, emptyIgnored, dismissed, settings, chronos };
 }
 
+async function checkBrandThemes() {
+  const logo = document.getElementById('logoMark');
+  const geometry = () => [...logo.querySelectorAll('path')].map(path => path.getAttribute('d')).join('|');
+  const readTheme = () => {
+    const palette = getComputedStyle(logo);
+    return {
+      activeTheme: document.documentElement.classList.contains('helix-light') ? 'light' : 'dark',
+      background: palette.getPropertyValue('--logo-background').trim(),
+      inkStart: palette.getPropertyValue('--logo-ink-start').trim(),
+      inkEnd: palette.getPropertyValue('--logo-ink-end').trim(),
+      geometry: geometry(),
+      width: logo.querySelector('svg').getBoundingClientRect().width
+    };
+  };
+  const select = async color => {
+    document.querySelector('#themeToggle [data-theme="' + color + '"]').click();
+    await new Promise(resolve => setTimeout(resolve, 350));
+  };
+  const originalTheme = document.documentElement.classList.contains('helix-light') ? 'light' : 'dark';
+  try {
+    await select('light');
+    const light = readTheme();
+    await select('dark');
+    const dark = readTheme();
+    await select('light');
+    const returned = readTheme();
+    return {
+      visible: light.width > 0 && dark.width === light.width,
+      sameShape: Boolean(light.geometry) && dark.geometry === light.geometry,
+      switchesTheme: light.activeTheme === 'light' && dark.activeTheme === 'dark',
+      distinctPalettes: Boolean(light.background && dark.background && light.inkStart && dark.inkStart &&
+        light.inkEnd && dark.inkEnd) && light.background !== dark.background &&
+        light.inkStart !== dark.inkStart && light.inkEnd !== dark.inkEnd,
+      roundTrip: JSON.stringify(returned) === JSON.stringify(light)
+    };
+  } finally {
+    await select(originalTheme);
+  }
+}
+
 async function checkInheritance() {
   const $ = id => document.getElementById('inheritance' + id);
   const waitFor = async predicate => {
@@ -186,11 +226,12 @@ app.whenReady().then(async () => {
     if (details.level === 'error') errors.push(details.message);
   });
   await win.loadFile(path.resolve(__dirname, '../src/index.html'));
+  const brandChecks = await win.webContents.executeJavaScript('(' + checkBrandThemes.toString() + ')()');
   const searchChecks = await win.webContents.executeJavaScript('(' + checkSearch.toString() + ')()');
   const inheritanceChecks = await win.webContents.executeJavaScript('(' + checkInheritance.toString() + ')()');
-  console.log({ searchChecks, inheritanceChecks, errors });
+  console.log({ brandChecks, searchChecks, inheritanceChecks, errors });
   assert.deepEqual(errors, []);
-  assert.ok([...Object.values(searchChecks), ...Object.values(inheritanceChecks)].every(Boolean));
+  assert.ok([...Object.values(brandChecks), ...Object.values(searchChecks), ...Object.values(inheritanceChecks)].every(Boolean));
   app.exit(0);
 }).catch(error => {
   console.error(error);

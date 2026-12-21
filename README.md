@@ -12,9 +12,9 @@ HelixMap-JS is a research and visualization workspace for population-genetic sig
 
 ## Download HelixMap Desktop
 
-**Version 2.6.0 · Windows x64**
+**Version 2.6.2 · Windows x64**
 
-[Download the installer](https://github.com/DavidH789/HelixMap-JS/releases/download/v2.6.0/HelixMap-Desktop-Setup-2.6.0.exe) · [All releases](https://github.com/DavidH789/HelixMap-JS/releases) · [Desktop build guide](desktop/README.md)
+[Download the installer](https://github.com/DavidH789/HelixMap-JS/releases/download/v2.6.2/HelixMap-Desktop-Setup-2.6.2.exe) · [All releases](https://github.com/DavidH789/HelixMap-JS/releases) · [Desktop build guide](desktop/README.md)
 
 ## Desktop screenshots
 

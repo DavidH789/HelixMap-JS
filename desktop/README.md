@@ -1,4 +1,4 @@
-# HelixMap Desktop 2.6.0
+# HelixMap Desktop
 
 Windows desktop edition of HelixMap-JS, powered by Electron.
 
@@ -6,7 +6,14 @@ Windows desktop edition of HelixMap-JS, powered by Electron.
 
 Download the Windows x64 installer from [GitHub Releases](https://github.com/DavidH789/HelixMap-JS/releases). The installer includes the CHRONOS engine.
 
-## New in 2.6.0
+## Changes
+
+### 2.6.1
+
+- Improved responsiveness and cancellation during DNA file parsing and analysis, including when cached results are available.
+- Added a localized label for the PCA stability check.
+
+### 2.6.0
 
 - HARMONY discovery-wave and shared-source research panels.
 - An experimental family comparison tool that locally compares a child genotype file with two parent files and displays compatible shared markers along chromosomes.
@@ -25,7 +32,7 @@ npm run build:chronos
 npm start
 ```
 
-Run `npm run dist` to build `release\HelixMap-Desktop-Setup-2.6.0.exe`.
+Run `npm run dist` to build `release\HelixMap-Desktop-Setup-<version>.exe`.
 
 ## Data and limitations
 

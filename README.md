@@ -1,6 +1,6 @@
 # HelixMap-JS
 
-![HelixMap-JS browser edition home screen](docs/images/helixmap-home.jpg)
+![HelixMap Desktop home screen in Pro mode](docs/images/helixmap-home.jpg)
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.22115165.svg)](https://doi.org/10.5281/zenodo.22115165)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)

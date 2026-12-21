@@ -107,12 +107,16 @@
     } catch (e) {}
     return matched;
   }
-  window.__helixComputeCached = async function (text, gm) {
+  window.__helixComputeCached = async function (text, gm, checkpoint) {
     var key = null;
     try { key = await cacheKey(text); } catch (e) { console.warn("[HelixMap] cache key", e); }
+    var pause = checkpoint?.();
+    if (pause) await pause;
     if (key) {
       try {
         var rec = await tx(S_RES, "readonly", function (st) { return st.get(key); });
+        pause = checkpoint?.();
+        if (pause) await pause;
         if (rec && rec.data) {
           var matched = rebuildMatched(gm);
           if (matched && matched.length === rec.data.matched) {
@@ -121,9 +125,11 @@
             return Object.assign({}, rec.data, { matchedData: matched, matched: matched.length });
           }
         }
-      } catch (e) { console.warn("[HelixMap] result cache read", e); }
+      } catch (e) { if (e.name === "AbortError") throw e; console.warn("[HelixMap] result cache read", e); }
     }
-    var result = await computeAdmixture(gm);
+    var result = await computeAdmixture(gm, checkpoint);
+    pause = checkpoint?.();
+    if (pause) await pause;
     window.__helixLastCompute = { fromCache: false, key: key };
     if (result && key) {
       try {
